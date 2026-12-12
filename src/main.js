@@ -20,6 +20,9 @@ const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
 
 const strokes = createStrokeLayer(drawingCanvas);
+
+// 현재 선택된 그리기 스타일 (툴바에서 변경)
+const style = { color: DRAW.color, lineWidth: DRAW.lineWidth };
 const tipFilter = new PointFilter(SMOOTHING);
 
 // 자세가 연속으로 몇 프레임 유지됐는지 (획 시작/종료를 안정화)
@@ -90,7 +93,7 @@ function drawOverlay(landmarks, tip, drawing) {
   ctx.beginPath();
   ctx.arc(tip.x, tip.y, DEBUG_DRAW.indexTipRadius, 0, Math.PI * 2);
   if (drawing) {
-    ctx.fillStyle = DRAW.color;
+    ctx.fillStyle = style.color;
     ctx.fill();
   } else {
     ctx.strokeStyle = DEBUG_DRAW.indexTipColor;
@@ -135,14 +138,14 @@ function handleFrame(result, timeSec) {
       if (d > maxJump) {
         // 갑자기 튄 경우: 이어 그리지 않고 새 획으로
         strokes.end();
-        strokes.begin(tip, DRAW);
+        strokes.begin(tip, style);
       } else if (d >= STROKE.minPointDistance) {
         strokes.add(tip);
       }
     }
     // 그 외(잠깐 다른 자세로 인식됨): 획은 유지하되 점은 추가하지 않음
   } else if (drawStreak >= STROKE.startFrames) {
-    strokes.begin(tip, DRAW);
+    strokes.begin(tip, style);
   }
 
   drawOverlay(landmarks, tip, strokes.isDrawing);
@@ -176,7 +179,67 @@ function loop(landmarker) {
   tick();
 }
 
+// ---- 툴바 ----
+
+function setupToolbar() {
+  const palette = document.getElementById('palette');
+  for (const color of DRAW.palette) {
+    const btn = document.createElement('button');
+    btn.className = 'swatch';
+    btn.style.background = color;
+    btn.title = color;
+    btn.classList.toggle('selected', color === style.color);
+    btn.addEventListener('click', () => {
+      style.color = color;
+      for (const b of palette.children) b.classList.toggle('selected', b === btn);
+    });
+    palette.appendChild(btn);
+  }
+
+  const width = document.getElementById('width');
+  const widthValue = document.getElementById('widthValue');
+  width.min = DRAW.minLineWidth;
+  width.max = DRAW.maxLineWidth;
+  width.value = style.lineWidth;
+  widthValue.textContent = `${style.lineWidth}px`;
+  width.addEventListener('input', () => {
+    style.lineWidth = Number(width.value);
+    widthValue.textContent = `${style.lineWidth}px`;
+  });
+
+  document.getElementById('undo').addEventListener('click', () => strokes.undo());
+  document.getElementById('clear').addEventListener('click', () => strokes.clear());
+  document.getElementById('save').addEventListener('click', savePng);
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      strokes.undo();
+    }
+  });
+}
+
+// 그림 레이어만 PNG로 저장 (카메라 영상은 포함하지 않음)
+function savePng() {
+  const out = document.createElement('canvas');
+  out.width = drawingCanvas.width;
+  out.height = drawingCanvas.height;
+  const octx = out.getContext('2d');
+  if (DRAW.saveBackground) {
+    octx.fillStyle = DRAW.saveBackground;
+    octx.fillRect(0, 0, out.width, out.height);
+  }
+  octx.drawImage(drawingCanvas, 0, 0);
+
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+  const a = document.createElement('a');
+  a.download = `air-writing-${stamp}.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+}
+
 async function main() {
+  setupToolbar();
   try {
     setStatus('카메라 권한을 요청하는 중…');
     await startCamera();

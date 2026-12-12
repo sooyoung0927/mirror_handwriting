@@ -37,10 +37,15 @@ export const GESTURE = {
   ignoreThumb: true,
 };
 
-// 그리기 기본값 (4단계에서 UI로 조절 예정)
+// 그리기 기본값과 UI 선택지
 export const DRAW = {
   color: '#ff3d71',
   lineWidth: 8,
+  palette: ['#ff3d71', '#ffb300', '#ffeb3b', '#00e676', '#00b0ff', '#7c4dff', '#ffffff', '#000000'],
+  minLineWidth: 2,
+  maxLineWidth: 30,
+  // PNG 저장 시 배경색 (null이면 투명 배경)
+  saveBackground: '#ffffff',
 };
 
 // 떨림 보정 (3단계) - One Euro Filter

@@ -82,7 +82,20 @@ export function createStrokeLayer(canvas) {
       current = null;
     },
 
-    // 전체 다시 그리기 (4단계 취소/지우기에서 사용)
+    // 마지막 획 취소 (그리는 중이면 그 획을 취소)
+    undo() {
+      current = null;
+      strokes.pop();
+      this.redraw();
+    },
+
+    clear() {
+      current = null;
+      strokes.length = 0;
+      this.redraw();
+    },
+
+    // 전체 다시 그리기
     redraw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (const s of strokes) {

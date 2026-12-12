@@ -38,3 +38,57 @@ body {
   font-size: 14px;
   opacity: 0.8;
 }
+
+#toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(960px, 95vw);
+}
+
+#palette {
+  display: flex;
+  gap: 6px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #555;
+  padding: 0;
+  cursor: pointer;
+}
+
+.swatch.selected {
+  border-color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.width {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+#widthValue {
+  min-width: 2.5em;
+}
+
+#toolbar button:not(.swatch) {
+  padding: 6px 12px;
+  border: 1px solid #555;
+  border-radius: 6px;
+  background: #222;
+  color: #eee;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#toolbar button:not(.swatch):hover {
+  background: #333;
+}

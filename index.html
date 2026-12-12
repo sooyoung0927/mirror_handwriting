@@ -12,6 +12,17 @@
       <canvas id="drawing"></canvas>
       <canvas id="overlay"></canvas>
     </div>
+    <div id="toolbar">
+      <div id="palette" aria-label="색상"></div>
+      <label class="width">
+        굵기
+        <input id="width" type="range" />
+        <span id="widthValue"></span>
+      </label>
+      <button id="undo" title="Ctrl+Z">↶ 취소</button>
+      <button id="clear">🗑 전체 지우기</button>
+      <button id="save">💾 PNG 저장</button>
+    </div>
     <p id="status">카메라와 손 인식 모델을 준비하는 중…</p>
     <script type="module" src="/src/main.js"></script>
   </body>
