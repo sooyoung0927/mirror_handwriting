@@ -9,6 +9,10 @@ const FINGERS = {
 };
 
 const WRIST = 0;
+const THUMB_TIP = 4;
+const MIDDLE_MCP = 9;
+// 엄지를 붙이는 곳: 접힌 중지의 마디들
+const MIDDLE_JOINTS = [9, 10, 11, 12];
 const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0));
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: (a.z ?? 0) - (b.z ?? 0) });
 
@@ -28,17 +32,25 @@ function fingerBend(lm, [mcp, pip, dip, tip]) {
   return bendAngle(lm[mcp], lm[pip], lm[dip]) + bendAngle(lm[pip], lm[dip], lm[tip]);
 }
 
+// 엄지 끝이 접힌 중지에 붙어 있는지. 손 크기(손목→중지 뿌리)에 대한 비율로 재서 손이 멀든 가깝든 같은 기준
+function thumbGap(lm) {
+  const palm = dist3(lm[WRIST], lm[MIDDLE_MCP]) || 1e-6;
+  return Math.min(...MIDDLE_JOINTS.map((i) => dist3(lm[THUMB_TIP], lm[i]))) / palm;
+}
+
 /**
  * 손 자세를 판별한다.
+ * - draw: 검지를 펴고 나머지는 접은 채 엄지를 중지에 붙임 (펜을 댐)
+ * - aim:  검지를 펴고 나머지는 접었지만 엄지를 뗌 (펜을 듦, 위치만 보여줌)
  * @param lm 3D 랜드마크(worldLandmarks 권장)
  * @param wasDrawing 직전에 그리는 중이었는지. 그렇다면 기준을 느슨하게 해 쉽게 끊기지 않게 한다
- * @returns {{ pose: 'draw' | 'open' | 'fist' | 'other', bends: Record<string, number> }}
+ * @returns {{ pose: 'draw' | 'aim' | 'open' | 'fist' | 'other', bends: Record<string, number>, thumbGap: number }}
  */
 export function classifyPose(lm, wasDrawing = false) {
   const bends = {};
   for (const [name, joints] of Object.entries(FINGERS)) bends[name] = fingerBend(lm, joints);
 
-  const { straightMax, foldedMin, keepDrawing, indexReachRatio } = GESTURE;
+  const { straightMax, foldedMin, keepDrawing, indexReachRatio, thumbPressMax } = GESTURE;
   const indexMax = wasDrawing ? keepDrawing.straightMax : straightMax;
   const otherMin = wasDrawing ? keepDrawing.foldedMin : foldedMin;
 
@@ -48,10 +60,15 @@ export function classifyPose(lm, wasDrawing = false) {
   // 각도만으로는 첫 마디째 말려 들어간 검지를 못 거르므로, 손끝이 손목에서 충분히 먼지도 본다
   const indexReaches = dist3(lm[WRIST], lm[8]) > dist3(lm[WRIST], lm[6]) * indexReachRatio;
 
+  const gap = thumbGap(lm);
+  const thumbPressed = gap < (wasDrawing ? keepDrawing.thumbPressMax : thumbPressMax);
+
   let pose = 'other';
-  if (bends.index < indexMax && indexReaches && others.every((n) => bends[n] > otherMin)) pose = 'draw';
+  if (bends.index < indexMax && indexReaches && others.every((n) => bends[n] > otherMin)) {
+    pose = thumbPressed ? 'draw' : 'aim';
+  }
   else if (isStraight('index') && others.every(isStraight)) pose = 'open';
   else if (bends.index > foldedMin && others.every((n) => bends[n] > foldedMin)) pose = 'fist';
 
-  return { pose, bends };
+  return { pose, bends, thumbGap: gap };
 }

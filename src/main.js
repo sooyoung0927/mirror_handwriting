@@ -8,6 +8,7 @@ const INDEX_TIP = 8;
 
 const POSE_LABEL = {
   draw: '✏️ 그리는 중',
+  aim: '☝️ 펜 듦 (엄지를 중지에 붙이면 그려져요)',
   open: '✋ 손바닥 (멈춤)',
   fist: '✊ 주먹 (멈춤)',
   other: '멈춤',
@@ -33,6 +34,10 @@ const tipFilter = new PointFilter(SMOOTHING);
 let drawStreak = 0;
 // 마지막으로 그리기 자세가 나온 시각(초) (획 종료 안정화)
 let lastDrawTime = -Infinity;
+// 엄지를 뗀(펜 듦) 자세가 연속으로 몇 프레임인지
+let liftStreak = 0;
+// 엄지~중지 거리 (상태 표시줄에 보여줘서 config의 thumbPressMax 맞추기 쉽게)
+let lastThumbGap = null;
 
 function setStatus(text) {
   statusEl.textContent = text;
@@ -134,7 +139,8 @@ function handleFrame(result, timeSec) {
 
   // 자세 판별은 3D 좌표(worldLandmarks)로 해서 손 각도에 덜 민감하게
   const world = result.worldLandmarks?.[0] ?? landmarks;
-  const { pose } = classifyPose(world, strokes.isDrawing);
+  const { pose, thumbGap } = classifyPose(world, strokes.isDrawing);
+  lastThumbGap = thumbGap;
   const tip = tipFilter.filter(toCanvas(landmarks[INDEX_TIP]), timeSec);
 
   if (pose === 'draw') {
@@ -143,14 +149,19 @@ function handleFrame(result, timeSec) {
   } else {
     drawStreak = 0;
   }
+  liftStreak = pose === 'aim' ? liftStreak + 1 : 0;
 
   if (strokes.isDrawing) {
-    if (stopped()) {
+    // 엄지를 뗀 건 '펜을 들겠다'는 분명한 신호라 기다리지 않고 바로 끝낸다
+    // (기다리는 동안 다음 획 위치로 옮기는 경로가 이어 그려지지 않게)
+    if (stopped() || liftStreak >= STROKE.liftFrames) {
       strokes.end();
     } else {
       const d = dist(strokes.lastPendingPoint, tip);
       const maxJump = Math.hypot(canvas.width, canvas.height) * STROKE.maxJumpRatio;
-      if (pose !== 'draw') {
+      if (pose === 'aim') {
+        // 펜 듦: 이동 경로는 보류하지도 않는다
+      } else if (pose !== 'draw') {
         // 잠깐 다른 자세로 인식됨: 점을 보류해 두고, 곧 다시 그리기 자세가 되면 이어 붙인다
         // (그대로 멈추면 버려지므로 손을 펴거나 쥘 때 꼬리가 남지 않는다)
         if (d <= maxJump && d >= STROKE.minPointDistance) strokes.addPending(tip);
@@ -194,7 +205,8 @@ function loop(landmarker) {
         fpsStart = now;
       }
       const poseText = pose ? POSE_LABEL[pose] : '손 없음';
-      setStatus(`${poseText} · ${fps} fps · 획 ${strokes.strokes.length}개`);
+      const gapText = pose ? ` · 엄지 거리 ${lastThumbGap.toFixed(2)}` : '';
+      setStatus(`${poseText} · ${fps} fps · 획 ${strokes.strokes.length}개${gapText}`);
     }
     requestAnimationFrame(tick);
   }
