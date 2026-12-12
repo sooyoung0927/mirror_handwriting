@@ -19,7 +19,7 @@
 - **손 인식**: MediaPipe Tasks Vision `HandLandmarker` (`@mediapipe/tasks-vision`), 손 21개 랜드마크
 - **그리기**: Canvas 2D, 웹캠 영상 위에 오버레이 캔버스. 획은 점 배열로 저장(취소·PNG 저장 용이)
 - **인식 수치**: `src/config.js` 한 파일에 모음
-- **배포**: GitHub Pages / Vercel / Netlify 중 5단계에서 결정 (HTTPS 필수)
+- **배포**: Vercel (GitHub 저장소 main 브랜치 연결 → push 시 자동 배포, HTTPS 기본 제공). 설정은 `vercel.json`
 
 ## 개발 단계
 
