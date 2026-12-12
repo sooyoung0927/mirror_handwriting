@@ -27,3 +27,18 @@ export const DEBUG_DRAW = {
   indexTipColor: '#ff3d71', // 검지 끝(8번)
   indexTipRadius: 9,
 };
+
+// 자세 판별 (2단계)
+// 손가락이 "펴졌다" = 손목→손끝 거리가 손목→두 번째 마디(PIP) 거리보다 이 배수 이상 멀 때.
+// 값을 키우면 더 확실히 펴야 펴진 것으로 본다.
+export const GESTURE = {
+  extendRatio: 1.15,
+  // 엄지는 가리키는 자세에서 애매하게 걸쳐 있는 경우가 많아 판별에서 제외
+  ignoreThumb: true,
+};
+
+// 그리기 기본값 (4단계에서 UI로 조절 예정)
+export const DRAW = {
+  color: '#ff3d71',
+  lineWidth: 8,
+};
