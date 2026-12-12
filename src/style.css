@@ -20,6 +20,7 @@ body {
 }
 
 #video,
+#camera,
 #drawing,
 #overlay {
   position: absolute;
@@ -28,9 +29,13 @@ body {
   height: 100%;
 }
 
-/* 거울처럼 좌우 반전. 캔버스는 반전하지 않고 좌표를 JS에서 뒤집는다 */
+/* 원본 영상은 숨기고, 인식한 프레임을 그린 #camera 캔버스를 보여준다 */
 #video {
-  object-fit: fill;
+  opacity: 0;
+}
+
+/* 거울처럼 좌우 반전. 그림 캔버스는 반전하지 않고 좌표를 JS에서 뒤집는다 */
+#camera {
   transform: scaleX(-1);
   /* 영상을 살짝 어둡게 해서 네온 선이 잘 보이게 */
   filter: brightness(0.7);

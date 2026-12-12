@@ -14,6 +14,10 @@ const POSE_LABEL = {
 };
 
 const video = document.getElementById('video');
+// 화면에 보이는 카메라 영상. 인식에 쓴 바로 그 프레임을 여기에 그려서
+// 손 위치와 선·점 위치가 어긋나 보이지 않게 한다 (video 요소는 숨겨 둠)
+const cameraCanvas = document.getElementById('camera');
+const cameraCtx = cameraCanvas.getContext('2d');
 const drawingCanvas = document.getElementById('drawing');
 const canvas = document.getElementById('overlay');
 const ctx = canvas.getContext('2d');
@@ -49,7 +53,7 @@ async function startCamera() {
   await new Promise((resolve) => (video.onloadedmetadata = resolve));
   await video.play();
   // 캔버스 내부 해상도를 영상 해상도에 맞춘다
-  for (const c of [canvas, drawingCanvas]) {
+  for (const c of [cameraCanvas, canvas, drawingCanvas]) {
     c.width = video.videoWidth;
     c.height = video.videoHeight;
   }
@@ -178,7 +182,9 @@ function loop(landmarker) {
     if (video.currentTime !== lastVideoTime) {
       lastVideoTime = video.currentTime;
       const now = performance.now();
-      const result = landmarker.detectForVideo(video, now);
+      // 지금 프레임을 화면용 캔버스에 먼저 그리고, 그 캔버스로 인식한다 → 보이는 영상과 인식 결과가 같은 프레임
+      cameraCtx.drawImage(video, 0, 0, cameraCanvas.width, cameraCanvas.height);
+      const result = landmarker.detectForVideo(cameraCanvas, now);
       const pose = handleFrame(result, now / 1000);
 
       frames++;
