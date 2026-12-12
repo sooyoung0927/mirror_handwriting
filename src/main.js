@@ -39,6 +39,7 @@ async function startCamera() {
     video: {
       width: { ideal: CAMERA.width },
       height: { ideal: CAMERA.height },
+      aspectRatio: { ideal: CAMERA.width / CAMERA.height },
       frameRate: { ideal: CAMERA.frameRate },
       facingMode: 'user',
     },
@@ -142,10 +143,14 @@ function handleFrame(result, timeSec) {
   if (strokes.isDrawing) {
     if (stopped()) {
       strokes.end();
-    } else if (pose === 'draw') {
-      const d = dist(strokes.lastPoint, tip);
+    } else {
+      const d = dist(strokes.lastPendingPoint, tip);
       const maxJump = Math.hypot(canvas.width, canvas.height) * STROKE.maxJumpRatio;
-      if (d > maxJump) {
+      if (pose !== 'draw') {
+        // 잠깐 다른 자세로 인식됨: 점을 보류해 두고, 곧 다시 그리기 자세가 되면 이어 붙인다
+        // (그대로 멈추면 버려지므로 손을 펴거나 쥘 때 꼬리가 남지 않는다)
+        if (d <= maxJump && d >= STROKE.minPointDistance) strokes.addPending(tip);
+      } else if (d > maxJump) {
         // 갑자기 튄 경우: 이어 그리지 않고 새 획으로
         strokes.end();
         strokes.begin(tip, style);
@@ -153,7 +158,6 @@ function handleFrame(result, timeSec) {
         strokes.add(tip);
       }
     }
-    // 그 외(잠깐 다른 자세로 인식됨): 획은 유지하되 점은 추가하지 않음
   } else if (drawStreak >= STROKE.startFrames) {
     strokes.begin(tip, style);
   }

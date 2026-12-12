@@ -75,6 +75,8 @@ export function createStrokeLayer(canvas) {
   const ctx = canvas.getContext('2d');
   const strokes = [];
   let current = null;
+  // 그리는 중 잠깐 다른 자세로 인식된 동안의 점. 다시 그리기 자세가 되면 획에 넣고, 획이 끝나면 버린다
+  let pending = [];
 
   return {
     get strokes() {
@@ -88,6 +90,7 @@ export function createStrokeLayer(canvas) {
     },
 
     begin(point, style) {
+      pending = [];
       current = {
         color: style.color,
         lineWidth: style.lineWidth,
@@ -99,12 +102,24 @@ export function createStrokeLayer(canvas) {
     },
 
     add(point) {
-      if (current) current.points.push(point);
+      if (!current) return;
+      current.points.push(...pending, point);
+      pending = [];
+    },
+
+    /** 확실하지 않은 점: 보류해 두었다가 다음 add() 때 함께 넣는다 */
+    addPending(point) {
+      if (current) pending.push(point);
+    },
+
+    get lastPendingPoint() {
+      return pending.length ? pending[pending.length - 1] : this.lastPoint;
     },
 
     end() {
       if (current) renderStroke(ctx, current);
       current = null;
+      pending = [];
     },
 
     /** 그리는 중인 획을 targetCtx에 그린다. tip을 주면 선을 손끝까지 잇는다. */

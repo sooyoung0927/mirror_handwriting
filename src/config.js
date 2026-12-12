@@ -7,8 +7,9 @@ export const MODEL_URL =
 
 // 카메라
 export const CAMERA = {
+  // 가로로 긴 16:9 화면 (카메라가 지원하지 않으면 가장 가까운 비율로 열림)
   width: 1280,
-  height: 960,
+  height: 720,
   // 프레임이 많을수록 빠르게 움직일 때 영상이 덜 번져 손을 덜 놓친다 (카메라가 지원하는 만큼만 적용됨)
   frameRate: 60,
 };

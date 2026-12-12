@@ -13,8 +13,9 @@ body {
 
 #stage {
   position: relative;
-  width: min(960px, 95vw);
-  aspect-ratio: 4 / 3;
+  /* 가로로 넓게, 단 툴바가 보이도록 화면 높이를 넘지 않게 */
+  width: min(1280px, 95vw, (100vh - 160px) * 16 / 9);
+  aspect-ratio: 16 / 9;
   background: #000;
 }
 
@@ -47,7 +48,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  width: min(960px, 95vw);
+  width: min(1280px, 95vw);
 }
 
 #palette {
