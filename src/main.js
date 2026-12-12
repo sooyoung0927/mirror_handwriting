@@ -151,9 +151,11 @@ function handleFrame(result, timeSec) {
         // (그대로 멈추면 버려지므로 손을 펴거나 쥘 때 꼬리가 남지 않는다)
         if (d <= maxJump && d >= STROKE.minPointDistance) strokes.addPending(tip);
       } else if (d > maxJump) {
-        // 갑자기 튄 경우: 이어 그리지 않고 새 획으로
+        // 갑자기 튄 경우(잘못된 인식일 가능성): 획을 끝내고, 튄 자리에서 바로 그리지 않는다.
+        // 그 자리에서 startFrames만큼 안정적으로 잡혀야 새 획이 시작된다
         strokes.end();
-        strokes.begin(tip, style);
+        drawStreak = 1;
+        tipFilter.reset();
       } else if (d >= STROKE.minPointDistance) {
         strokes.add(tip);
       }

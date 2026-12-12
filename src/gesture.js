@@ -8,6 +8,8 @@ const FINGERS = {
   pinky: [17, 18, 19, 20],
 };
 
+const WRIST = 0;
+const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0));
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: (a.z ?? 0) - (b.z ?? 0) });
 
 // 두 마디 벡터 사이 각도(도). 0이면 일직선, 클수록 많이 굽음
@@ -36,15 +38,18 @@ export function classifyPose(lm, wasDrawing = false) {
   const bends = {};
   for (const [name, joints] of Object.entries(FINGERS)) bends[name] = fingerBend(lm, joints);
 
-  const { straightMax, foldedMin, keepDrawing } = GESTURE;
+  const { straightMax, foldedMin, keepDrawing, indexReachRatio } = GESTURE;
   const indexMax = wasDrawing ? keepDrawing.straightMax : straightMax;
   const otherMin = wasDrawing ? keepDrawing.foldedMin : foldedMin;
 
   const isStraight = (n) => bends[n] < straightMax;
   const others = ['middle', 'ring', 'pinky'];
 
+  // 각도만으로는 첫 마디째 말려 들어간 검지를 못 거르므로, 손끝이 손목에서 충분히 먼지도 본다
+  const indexReaches = dist3(lm[WRIST], lm[8]) > dist3(lm[WRIST], lm[6]) * indexReachRatio;
+
   let pose = 'other';
-  if (bends.index < indexMax && others.every((n) => bends[n] > otherMin)) pose = 'draw';
+  if (bends.index < indexMax && indexReaches && others.every((n) => bends[n] > otherMin)) pose = 'draw';
   else if (isStraight('index') && others.every(isStraight)) pose = 'open';
   else if (bends.index > foldedMin && others.every((n) => bends[n] > foldedMin)) pose = 'fist';
 
