@@ -1,7 +1,7 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 import { WASM_URL, MODEL_URL, CAMERA, HAND, DEBUG_DRAW, DRAW, SMOOTHING, STROKE } from './config.js';
 import { classifyPose } from './gesture.js';
-import { createStrokeLayer } from './strokes.js';
+import { createStrokeLayer, renderStroke } from './strokes.js';
 import { PointFilter } from './smoothing.js';
 
 const INDEX_TIP = 8;
@@ -22,7 +22,7 @@ const statusEl = document.getElementById('status');
 const strokes = createStrokeLayer(drawingCanvas);
 
 // 현재 선택된 그리기 스타일 (툴바에서 변경)
-const style = { color: DRAW.color, lineWidth: DRAW.lineWidth };
+const style = { color: DRAW.color, lineWidth: DRAW.lineWidth, neon: DRAW.neon };
 const tipFilter = new PointFilter(SMOOTHING);
 
 // 자세가 연속으로 몇 프레임 유지됐는지 (획 시작/종료를 안정화)
@@ -83,8 +83,11 @@ function drawPoint(p, radius, color) {
   ctx.fill();
 }
 
-function drawOverlay(landmarks, tip, drawing) {
+// 위쪽 캔버스: 그리는 중인 획 + 손 랜드마크 + 커서 (매 프레임 새로 그림)
+function drawOverlay(landmarks, tip, drawing, extendToTip = false) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // 그리는 중이면 선을 보정된 손끝 위치까지 바로 이어서 지연이 덜 느껴지게 한다
+  strokes.renderLive(ctx, extendToTip ? tip : null);
   if (!landmarks) return;
   landmarks.forEach((lm, i) => {
     if (i !== INDEX_TIP) drawPoint(toCanvas(lm), DEBUG_DRAW.pointRadius, DEBUG_DRAW.pointColor);
@@ -114,7 +117,7 @@ function handleFrame(result, timeSec) {
     drawStreak = 0;
     stopStreak++;
     if (stopStreak >= STROKE.stopFrames) strokes.end();
-    drawOverlay(null);
+    drawOverlay(null, null, false);
     return null;
   }
 
@@ -148,7 +151,7 @@ function handleFrame(result, timeSec) {
     strokes.begin(tip, style);
   }
 
-  drawOverlay(landmarks, tip, strokes.isDrawing);
+  drawOverlay(landmarks, tip, strokes.isDrawing, strokes.isDrawing && pose === 'draw');
   return pose;
 }
 
@@ -181,6 +184,19 @@ function loop(landmarker) {
 
 // ---- 툴바 ----
 
+// 손 인식 전에도 지금 고른 색/굵기/네온을 바로 볼 수 있는 미리보기
+const preview = document.getElementById('brushPreview');
+const previewCtx = preview.getContext('2d');
+const PREVIEW_POINTS = Array.from({ length: 24 }, (_, i) => ({
+  x: 24 + i * 5,
+  y: 32 + Math.sin(i / 3.5) * 12,
+}));
+
+function updatePreview() {
+  previewCtx.clearRect(0, 0, preview.width, preview.height);
+  renderStroke(previewCtx, { ...style, points: PREVIEW_POINTS });
+}
+
 function setupToolbar() {
   const palette = document.getElementById('palette');
   for (const color of DRAW.palette) {
@@ -191,6 +207,7 @@ function setupToolbar() {
     btn.classList.toggle('selected', color === style.color);
     btn.addEventListener('click', () => {
       style.color = color;
+      updatePreview();
       for (const b of palette.children) b.classList.toggle('selected', b === btn);
     });
     palette.appendChild(btn);
@@ -204,8 +221,17 @@ function setupToolbar() {
   widthValue.textContent = `${style.lineWidth}px`;
   width.addEventListener('input', () => {
     style.lineWidth = Number(width.value);
+    updatePreview();
     widthValue.textContent = `${style.lineWidth}px`;
   });
+
+  const neon = document.getElementById('neon');
+  neon.checked = style.neon;
+  neon.addEventListener('change', () => {
+    style.neon = neon.checked;
+    updatePreview();
+  });
+  updatePreview();
 
   document.getElementById('undo').addEventListener('click', () => strokes.undo());
   document.getElementById('clear').addEventListener('click', () => strokes.clear());
@@ -229,7 +255,7 @@ function savePng() {
     octx.fillStyle = DRAW.saveBackground;
     octx.fillRect(0, 0, out.width, out.height);
   }
-  octx.drawImage(drawingCanvas, 0, 0);
+  strokes.renderAll(octx); // 그리는 중인 획까지 포함
 
   const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
   const a = document.createElement('a');

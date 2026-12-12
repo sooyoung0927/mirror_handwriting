@@ -44,17 +44,29 @@ export const DRAW = {
   palette: ['#ff3d71', '#ffb300', '#ffeb3b', '#00e676', '#00b0ff', '#7c4dff', '#ffffff', '#000000'],
   minLineWidth: 2,
   maxLineWidth: 30,
-  // PNG 저장 시 배경색 (null이면 투명 배경)
-  saveBackground: '#ffffff',
+  neon: true, // 네온 효과 기본값 (툴바에서 켜고 끔)
+  // PNG 저장 시 배경색 (null이면 투명 배경). 네온이 잘 보이도록 어두운 색
+  saveBackground: '#0b0b14',
+};
+
+// 네온 효과 모양
+export const NEON = {
+  // 빛 번짐 크기(굵기의 배수). 여러 번 겹쳐 그려 진하게 한다
+  glowBlurRatios: [3, 1.5],
+  // 가운데 밝은 심지
+  coreColor: '#ffffff',
+  coreWidthRatio: 0.35,
+  coreAlpha: 0.85,
 };
 
 // 떨림 보정 (3단계) - One Euro Filter
 // minCutoff: 낮을수록 천천히 움직일 때 더 부드러움(대신 약간 늦게 따라옴)
 // beta: 높을수록 빠르게 움직일 때 지연이 줄어듦
+// dCutoff: 높을수록 움직이기 시작하는 순간을 빨리 알아채 지연이 줄어듦
 export const SMOOTHING = {
   minCutoff: 1.0,
-  beta: 0.02,
-  dCutoff: 1.0,
+  beta: 0.05,
+  dCutoff: 3.0,
 };
 
 // 획 안정화 (3단계)
@@ -64,7 +76,7 @@ export const STROKE = {
   // 그리기 아닌 자세(또는 손 놓침)가 이 프레임 수만큼 연속이어야 획 종료 (순간적인 끊김 방지)
   stopFrames: 4,
   // 한 프레임에 화면 대각선의 이 비율 이상 튀면 잘못된 인식으로 보고 획을 새로 시작
-  maxJumpRatio: 0.15,
+  maxJumpRatio: 0.25,
   // 직전 점과 이 픽셀보다 가까우면 점을 추가하지 않음
   minPointDistance: 2,
 };

@@ -31,6 +31,8 @@ body {
 #video {
   object-fit: fill;
   transform: scaleX(-1);
+  /* 영상을 살짝 어둡게 해서 네온 선이 잘 보이게 */
+  filter: brightness(0.7);
 }
 
 #status {
@@ -66,6 +68,15 @@ body {
   border-color: #fff;
   outline: 2px solid #fff;
   outline-offset: 2px;
+  transform: scale(1.15);
+}
+
+#brushPreview {
+  width: 160px;
+  height: 64px;
+  border: 1px solid #444;
+  border-radius: 8px;
+  background: #0b0b14;
 }
 
 .width {
@@ -91,4 +102,12 @@ body {
 
 #toolbar button:not(.swatch):hover {
   background: #333;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  cursor: pointer;
 }
