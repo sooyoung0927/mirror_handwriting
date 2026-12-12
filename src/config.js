@@ -9,14 +9,17 @@ export const MODEL_URL =
 export const CAMERA = {
   width: 1280,
   height: 960,
+  // 프레임이 많을수록 빠르게 움직일 때 영상이 덜 번져 손을 덜 놓친다 (카메라가 지원하는 만큼만 적용됨)
+  frameRate: 60,
 };
 
 // 손 인식
 export const HAND = {
   numHands: 1,
-  minHandDetectionConfidence: 0.5,
-  minHandPresenceConfidence: 0.5,
-  minTrackingConfidence: 0.5,
+  // 낮을수록 흐릿하거나 기울어진 손도 놓치지 않음 (너무 낮추면 엉뚱한 곳을 손으로 착각)
+  minHandDetectionConfidence: 0.4,
+  minHandPresenceConfidence: 0.3,
+  minTrackingConfidence: 0.3,
   delegate: 'GPU', // 'GPU' 실패 시 자동으로 'CPU'로 재시도
 };
 
@@ -28,13 +31,18 @@ export const DEBUG_DRAW = {
   indexTipRadius: 9,
 };
 
-// 자세 판별 (2단계)
-// 손가락이 "펴졌다" = 손목→손끝 거리가 손목→두 번째 마디(PIP) 거리보다 이 배수 이상 멀 때.
-// 값을 키우면 더 확실히 펴야 펴진 것으로 본다.
+// 자세 판별
+// 손가락마다 '굽은 각도'(둘째+셋째 마디 각도 합, 도)를 3D 좌표로 계산해서 판별한다.
+// 쭉 편 손가락은 0~30° 정도, 주먹 쥔 손가락은 120° 이상.
+// 엄지는 가리키는 자세에서 애매하게 걸쳐 있는 경우가 많아 판별에서 제외.
 export const GESTURE = {
-  extendRatio: 1.15,
-  // 엄지는 가리키는 자세에서 애매하게 걸쳐 있는 경우가 많아 판별에서 제외
-  ignoreThumb: true,
+  straightMax: 55, // 이보다 덜 굽으면 '편 손가락'
+  foldedMin: 60, // 이보다 더 굽으면 '접은 손가락'
+  // 이미 그리는 중일 때는 기준을 느슨하게 해서 획이 쉽게 끊기지 않게 한다
+  keepDrawing: {
+    straightMax: 85, // 검지가 이만큼 굽기 전까지는 계속 그림
+    foldedMin: 35, // 나머지 손가락이 살짝만 접혀 있어도 계속 그림
+  },
 };
 
 // 그리기 기본값과 UI 선택지
@@ -45,6 +53,7 @@ export const DRAW = {
   minLineWidth: 2,
   maxLineWidth: 30,
   neon: true, // 네온 효과 기본값 (툴바에서 켜고 끔)
+  smooth: true, // 자동 보정 기본값 (툴바에서 켜고 끔)
   // PNG 저장 시 배경색 (null이면 투명 배경). 네온이 잘 보이도록 어두운 색
   saveBackground: '#0b0b14',
 };
@@ -73,10 +82,19 @@ export const SMOOTHING = {
 export const STROKE = {
   // 그리기 자세가 이 프레임 수만큼 연속으로 나와야 획 시작 (오인식으로 점 찍히는 것 방지)
   startFrames: 2,
-  // 그리기 아닌 자세(또는 손 놓침)가 이 프레임 수만큼 연속이어야 획 종료 (순간적인 끊김 방지)
-  stopFrames: 4,
+  // 그리기 아닌 자세(또는 손 놓침)가 이 시간(ms) 동안 이어져야 획 종료.
+  // 빠르게 움직이다 잠깐 손을 놓쳐도 이 시간 안에 다시 잡으면 선이 이어진다
+  stopMs: 250,
   // 한 프레임에 화면 대각선의 이 비율 이상 튀면 잘못된 인식으로 보고 획을 새로 시작
   maxJumpRatio: 0.25,
   // 직전 점과 이 픽셀보다 가까우면 점을 추가하지 않음
   minPointDistance: 2,
+};
+
+// 자동 보정 - 손으로 그린 구불구불한 선을 자연스럽게 다듬기 (그릴 때만 적용, 원본 점은 보존)
+export const BEAUTIFY = {
+  spacing: 4, // 선을 이 간격(px)으로 다시 찍은 뒤 다듬는다
+  smoothness: 10, // 다듬는 강도(px). 클수록 매끈하지만 작은 글씨의 디테일이 뭉개짐
+  cornerAngle: 55, // 이보다 크게 꺾인 곳은 모서리로 보고 둥글게 뭉개지 않음 (ㄱ, ㄴ 등)
+  cornerSpan: 16, // 꺾임을 잴 때 앞뒤로 보는 거리(px)
 };

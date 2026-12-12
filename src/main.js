@@ -22,12 +22,13 @@ const statusEl = document.getElementById('status');
 const strokes = createStrokeLayer(drawingCanvas);
 
 // 현재 선택된 그리기 스타일 (툴바에서 변경)
-const style = { color: DRAW.color, lineWidth: DRAW.lineWidth, neon: DRAW.neon };
+const style = { color: DRAW.color, lineWidth: DRAW.lineWidth, neon: DRAW.neon, smooth: DRAW.smooth };
 const tipFilter = new PointFilter(SMOOTHING);
 
-// 자세가 연속으로 몇 프레임 유지됐는지 (획 시작/종료를 안정화)
+// 그리기 자세가 연속으로 몇 프레임 유지됐는지 (획 시작 안정화)
 let drawStreak = 0;
-let stopStreak = 0;
+// 마지막으로 그리기 자세가 나온 시각(초) (획 종료 안정화)
+let lastDrawTime = -Infinity;
 
 function setStatus(text) {
   statusEl.textContent = text;
@@ -35,7 +36,12 @@ function setStatus(text) {
 
 async function startCamera() {
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: CAMERA.width }, height: { ideal: CAMERA.height }, facingMode: 'user' },
+    video: {
+      width: { ideal: CAMERA.width },
+      height: { ideal: CAMERA.height },
+      frameRate: { ideal: CAMERA.frameRate },
+      facingMode: 'user',
+    },
     audio: false,
   });
   video.srcObject = stream;
@@ -110,30 +116,31 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // 한 프레임의 인식 결과로 획을 시작/이어가기/끝내기
 function handleFrame(result, timeSec) {
   const landmarks = result.landmarks[0];
+  const stopped = () => timeSec - lastDrawTime >= STROKE.stopMs / 1000;
 
   if (!landmarks) {
-    // 손을 놓친 프레임: 바로 끊지 않고 stopFrames만큼 기다린다
+    // 손을 놓친 프레임: 바로 끊지 않고 stopMs 동안 기다린다 (다시 잡히면 선이 이어짐)
     tipFilter.reset();
     drawStreak = 0;
-    stopStreak++;
-    if (stopStreak >= STROKE.stopFrames) strokes.end();
+    if (strokes.isDrawing && stopped()) strokes.end();
     drawOverlay(null, null, false);
     return null;
   }
 
-  const { pose } = classifyPose(landmarks);
+  // 자세 판별은 3D 좌표(worldLandmarks)로 해서 손 각도에 덜 민감하게
+  const world = result.worldLandmarks?.[0] ?? landmarks;
+  const { pose } = classifyPose(world, strokes.isDrawing);
   const tip = tipFilter.filter(toCanvas(landmarks[INDEX_TIP]), timeSec);
 
   if (pose === 'draw') {
     drawStreak++;
-    stopStreak = 0;
+    lastDrawTime = timeSec;
   } else {
     drawStreak = 0;
-    stopStreak++;
   }
 
   if (strokes.isDrawing) {
-    if (stopStreak >= STROKE.stopFrames) {
+    if (stopped()) {
       strokes.end();
     } else if (pose === 'draw') {
       const d = dist(strokes.lastPoint, tip);
@@ -229,6 +236,14 @@ function setupToolbar() {
   neon.checked = style.neon;
   neon.addEventListener('change', () => {
     style.neon = neon.checked;
+    updatePreview();
+  });
+
+  // 자동 보정: 다음 획부터 적용 (이미 그린 획은 그대로)
+  const smooth = document.getElementById('smooth');
+  smooth.checked = style.smooth;
+  smooth.addEventListener('change', () => {
+    style.smooth = smooth.checked;
     updatePreview();
   });
   updatePreview();

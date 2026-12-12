@@ -1,6 +1,8 @@
 import { NEON } from './config.js';
+import { beautify } from './beautify.js';
 
-// 획 저장과 그리기. 획 = { color, lineWidth, neon, points: [{x, y}] } (캔버스 픽셀 좌표)
+// 획 저장과 그리기. 획 = { color, lineWidth, neon, smooth, points: [{x, y}] } (캔버스 픽셀 좌표)
+// - points는 원본 그대로 저장하고, smooth가 켜져 있으면 그릴 때만 다듬은 모양을 쓴다.
 // - 끝난 획은 그림 캔버스에 한 번만 그려 둔다.
 // - 그리는 중인 획은 매 프레임 위쪽 캔버스에 통째로 다시 그린다.
 //   (네온 빛 번짐을 조각조각 그리면 이음새마다 얼룩이 생기기 때문)
@@ -24,8 +26,22 @@ function tracePath(ctx, pts) {
 }
 
 /** 획 하나를 그린다. extraPoint가 있으면 끝에 이어 붙여 그린다(손끝까지 선을 잇기 위해). */
+function displayPoints(stroke, extraPoint) {
+  if (extraPoint) {
+    const raw = [...stroke.points, extraPoint];
+    return stroke.smooth ? beautify(raw) : raw;
+  }
+  if (!stroke.smooth) return stroke.points;
+  // 점 개수가 바뀌지 않았으면 지난번 계산 결과를 재사용
+  if (stroke._cacheLen !== stroke.points.length) {
+    stroke._cache = beautify(stroke.points);
+    stroke._cacheLen = stroke.points.length;
+  }
+  return stroke._cache;
+}
+
 export function renderStroke(ctx, stroke, extraPoint = null) {
-  const pts = extraPoint ? [...stroke.points, extraPoint] : stroke.points;
+  const pts = displayPoints(stroke, extraPoint);
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -72,7 +88,13 @@ export function createStrokeLayer(canvas) {
     },
 
     begin(point, style) {
-      current = { color: style.color, lineWidth: style.lineWidth, neon: style.neon, points: [point] };
+      current = {
+        color: style.color,
+        lineWidth: style.lineWidth,
+        neon: style.neon,
+        smooth: style.smooth,
+        points: [point],
+      };
       strokes.push(current);
     },
 
