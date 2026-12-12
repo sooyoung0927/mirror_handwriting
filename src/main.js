@@ -1,7 +1,8 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
-import { WASM_URL, MODEL_URL, CAMERA, HAND, DEBUG_DRAW, DRAW } from './config.js';
+import { WASM_URL, MODEL_URL, CAMERA, HAND, DEBUG_DRAW, DRAW, SMOOTHING, STROKE } from './config.js';
 import { classifyPose } from './gesture.js';
 import { createStrokeLayer } from './strokes.js';
+import { PointFilter } from './smoothing.js';
 
 const INDEX_TIP = 8;
 
@@ -19,6 +20,11 @@ const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
 
 const strokes = createStrokeLayer(drawingCanvas);
+const tipFilter = new PointFilter(SMOOTHING);
+
+// 자세가 연속으로 몇 프레임 유지됐는지 (획 시작/종료를 안정화)
+let drawStreak = 0;
+let stopStreak = 0;
 
 function setStatus(text) {
   statusEl.textContent = text;
@@ -74,17 +80,16 @@ function drawPoint(p, radius, color) {
   ctx.fill();
 }
 
-function drawOverlay(landmarks, pose) {
+function drawOverlay(landmarks, tip, drawing) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!landmarks) return;
   landmarks.forEach((lm, i) => {
     if (i !== INDEX_TIP) drawPoint(toCanvas(lm), DEBUG_DRAW.pointRadius, DEBUG_DRAW.pointColor);
   });
-  // 검지 끝 커서: 그리는 중이면 채운 원, 아니면 테두리만
-  const tip = toCanvas(landmarks[INDEX_TIP]);
+  // 검지 끝 커서(보정된 위치): 획을 그리는 중이면 채운 원, 아니면 테두리만
   ctx.beginPath();
   ctx.arc(tip.x, tip.y, DEBUG_DRAW.indexTipRadius, 0, Math.PI * 2);
-  if (pose === 'draw') {
+  if (drawing) {
     ctx.fillStyle = DRAW.color;
     ctx.fill();
   } else {
@@ -94,26 +99,53 @@ function drawOverlay(landmarks, pose) {
   }
 }
 
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
 // 한 프레임의 인식 결과로 획을 시작/이어가기/끝내기
-function handleFrame(result) {
+function handleFrame(result, timeSec) {
   const landmarks = result.landmarks[0];
+
   if (!landmarks) {
-    strokes.end(); // 손이 사라지면 획 종료
+    // 손을 놓친 프레임: 바로 끊지 않고 stopFrames만큼 기다린다
+    tipFilter.reset();
+    drawStreak = 0;
+    stopStreak++;
+    if (stopStreak >= STROKE.stopFrames) strokes.end();
     drawOverlay(null);
     return null;
   }
 
   const { pose } = classifyPose(landmarks);
-  const tip = toCanvas(landmarks[INDEX_TIP]);
+  const tip = tipFilter.filter(toCanvas(landmarks[INDEX_TIP]), timeSec);
 
   if (pose === 'draw') {
-    if (strokes.isDrawing) strokes.add(tip);
-    else strokes.begin(tip, DRAW);
+    drawStreak++;
+    stopStreak = 0;
   } else {
-    strokes.end();
+    drawStreak = 0;
+    stopStreak++;
   }
 
-  drawOverlay(landmarks, pose);
+  if (strokes.isDrawing) {
+    if (stopStreak >= STROKE.stopFrames) {
+      strokes.end();
+    } else if (pose === 'draw') {
+      const d = dist(strokes.lastPoint, tip);
+      const maxJump = Math.hypot(canvas.width, canvas.height) * STROKE.maxJumpRatio;
+      if (d > maxJump) {
+        // 갑자기 튄 경우: 이어 그리지 않고 새 획으로
+        strokes.end();
+        strokes.begin(tip, DRAW);
+      } else if (d >= STROKE.minPointDistance) {
+        strokes.add(tip);
+      }
+    }
+    // 그 외(잠깐 다른 자세로 인식됨): 획은 유지하되 점은 추가하지 않음
+  } else if (drawStreak >= STROKE.startFrames) {
+    strokes.begin(tip, DRAW);
+  }
+
+  drawOverlay(landmarks, tip, strokes.isDrawing);
   return pose;
 }
 
@@ -126,11 +158,11 @@ function loop(landmarker) {
   function tick() {
     if (video.currentTime !== lastVideoTime) {
       lastVideoTime = video.currentTime;
-      const result = landmarker.detectForVideo(video, performance.now());
-      const pose = handleFrame(result);
+      const now = performance.now();
+      const result = landmarker.detectForVideo(video, now);
+      const pose = handleFrame(result, now / 1000);
 
       frames++;
-      const now = performance.now();
       if (now - fpsStart >= 1000) {
         fps = frames;
         frames = 0;

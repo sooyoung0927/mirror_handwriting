@@ -42,3 +42,24 @@ export const DRAW = {
   color: '#ff3d71',
   lineWidth: 8,
 };
+
+// 떨림 보정 (3단계) - One Euro Filter
+// minCutoff: 낮을수록 천천히 움직일 때 더 부드러움(대신 약간 늦게 따라옴)
+// beta: 높을수록 빠르게 움직일 때 지연이 줄어듦
+export const SMOOTHING = {
+  minCutoff: 1.0,
+  beta: 0.02,
+  dCutoff: 1.0,
+};
+
+// 획 안정화 (3단계)
+export const STROKE = {
+  // 그리기 자세가 이 프레임 수만큼 연속으로 나와야 획 시작 (오인식으로 점 찍히는 것 방지)
+  startFrames: 2,
+  // 그리기 아닌 자세(또는 손 놓침)가 이 프레임 수만큼 연속이어야 획 종료 (순간적인 끊김 방지)
+  stopFrames: 4,
+  // 한 프레임에 화면 대각선의 이 비율 이상 튀면 잘못된 인식으로 보고 획을 새로 시작
+  maxJumpRatio: 0.15,
+  // 직전 점과 이 픽셀보다 가까우면 점을 추가하지 않음
+  minPointDistance: 2,
+};

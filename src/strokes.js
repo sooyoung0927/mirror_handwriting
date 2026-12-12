@@ -1,4 +1,7 @@
 // 획 저장과 그리기. 획 = { color, lineWidth, points: [{x, y}] } (캔버스 픽셀 좌표)
+// 점과 점 사이를 중점 기준 2차 곡선으로 이어 부드럽게 그린다.
+
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 export function createStrokeLayer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -20,7 +23,30 @@ export function createStrokeLayer(canvas) {
     ctx.fill();
   }
 
-  function drawSegment(stroke, a, b) {
+  // i번째 점이 추가됐을 때 새로 그릴 조각 (i >= 1)
+  function drawPiece(stroke, i) {
+    const pts = stroke.points;
+    setStyle(stroke);
+    ctx.beginPath();
+    if (i === 1) {
+      ctx.moveTo(pts[0].x, pts[0].y);
+      const m = mid(pts[0], pts[1]);
+      ctx.lineTo(m.x, m.y);
+    } else {
+      const from = mid(pts[i - 2], pts[i - 1]);
+      const to = mid(pts[i - 1], pts[i]);
+      ctx.moveTo(from.x, from.y);
+      ctx.quadraticCurveTo(pts[i - 1].x, pts[i - 1].y, to.x, to.y);
+    }
+    ctx.stroke();
+  }
+
+  // 획 끝: 마지막 중점에서 마지막 점까지
+  function drawTail(stroke) {
+    const pts = stroke.points;
+    if (pts.length < 2) return;
+    const a = mid(pts[pts.length - 2], pts[pts.length - 1]);
+    const b = pts[pts.length - 1];
     setStyle(stroke);
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
@@ -35,6 +61,9 @@ export function createStrokeLayer(canvas) {
     get isDrawing() {
       return current !== null;
     },
+    get lastPoint() {
+      return current ? current.points[current.points.length - 1] : null;
+    },
 
     begin(point, style) {
       current = { color: style.color, lineWidth: style.lineWidth, points: [point] };
@@ -44,12 +73,12 @@ export function createStrokeLayer(canvas) {
 
     add(point) {
       if (!current) return;
-      const prev = current.points[current.points.length - 1];
       current.points.push(point);
-      drawSegment(current, prev, point);
+      drawPiece(current, current.points.length - 1);
     },
 
     end() {
+      if (current) drawTail(current);
       current = null;
     },
 
@@ -57,8 +86,9 @@ export function createStrokeLayer(canvas) {
     redraw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (const s of strokes) {
-        if (s.points.length === 1) drawDot(s, s.points[0]);
-        for (let i = 1; i < s.points.length; i++) drawSegment(s, s.points[i - 1], s.points[i]);
+        drawDot(s, s.points[0]);
+        for (let i = 1; i < s.points.length; i++) drawPiece(s, i);
+        if (s !== current) drawTail(s);
       }
     },
   };
