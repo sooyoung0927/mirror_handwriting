@@ -59,9 +59,10 @@ body {
 }
 
 /* 거울처럼 좌우 반전. 그림 캔버스는 반전하지 않고 좌표를 JS에서 뒤집는다 */
-/* 필터(filter)는 툴바에서 고른 값을 JS가 넣는다 (config의 DECOR.cameraFilters) */
 #camera {
   transform: scaleX(-1);
+  /* 영상을 살짝 어둡게 해서 네온 선이 잘 보이게 */
+  filter: brightness(0.7);
 }
 
 /* 가장자리를 어둡게 */

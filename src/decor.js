@@ -1,6 +1,6 @@
 import { DECOR } from './config.js';
 
-// 크리스마스 꾸미기: 카메라 필터, 눈 내리기, 꼬마전구, 양옆 트리.
+// 크리스마스 꾸미기: 눈 내리기, 꼬마전구, 양옆 트리.
 // 화면 꾸밈만 하고 손 인식·그림·PNG 저장에는 영향을 주지 않는다.
 
 // ---- 눈 내리기 ----
@@ -148,17 +148,9 @@ function ornamentsSvg() {
   return `<svg viewBox="0 0 100 110" class="ornaments">${g}</svg>`;
 }
 
-// ---- 툴바 (카메라 필터, 눈) ----
+// ---- 시작 (눈 켜고 끄기) ----
 
 export function setupDecor() {
-  const camera = document.getElementById('camera');
-  const filter = document.getElementById('cameraFilter');
-  DECOR.cameraFilters.forEach((f, i) => filter.add(new Option(f.label, i)));
-  const applyFilter = () => (camera.style.filter = DECOR.cameraFilters[Number(filter.value)].css);
-  filter.value = 0;
-  applyFilter();
-  filter.addEventListener('change', applyFilter);
-
   buildLights(document.getElementById('lights'));
   for (const side of document.querySelectorAll('.deco')) side.innerHTML = ornamentsSvg() + treeSvg();
 

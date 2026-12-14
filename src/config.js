@@ -157,14 +157,6 @@ export const BEAUTIFY = {
 
 // 크리스마스 꾸미기 (인식과는 무관, 화면 꾸밈만)
 export const DECOR = {
-  // 카메라 필터 (CSS filter). 화면에 보이는 영상에만 적용되고 손 인식에는 영향 없음. 첫 번째가 기본값
-  cameraFilters: [
-    { label: '❄ 겨울밤', css: 'sepia(0.35) hue-rotate(170deg) saturate(1.4) brightness(0.62) contrast(1.08)' },
-    { label: '🕯 따뜻한 불빛', css: 'sepia(0.45) saturate(1.5) brightness(0.68) contrast(1.05)' },
-    { label: '🎞 빈티지', css: 'sepia(0.7) contrast(0.9) brightness(0.66)' },
-    { label: '🖤 흑백', css: 'grayscale(1) brightness(0.6) contrast(1.15)' },
-    { label: '필터 없음', css: 'brightness(0.7)' },
-  ],
   // 눈송이 개수 (stage: 카메라 화면 위, page: 배경)
   snow: { stage: 60, page: 110, minSize: 1, maxSize: 3.5, speed: 45 },
   snowOnStage: true, // 카메라 화면 위 눈 기본값 (툴바에서 켜고 끔)
