@@ -59,16 +59,27 @@ export function classifyPose(lm, wasDrawing = false) {
 
   // 각도만으로는 첫 마디째 말려 들어간 검지를 못 거르므로, 손끝이 손목에서 충분히 먼지도 본다
   const indexReaches = dist3(lm[WRIST], lm[8]) > dist3(lm[WRIST], lm[6]) * indexReachRatio;
+  // 검지 끝이 (접힌) 중지 끝보다 손목에서 몇 배 먼지. 검지가 카메라를 향해 짧아 보여도 비교적 안정적
+  const tipRatio = dist3(lm[WRIST], lm[8]) / (dist3(lm[WRIST], lm[12]) || 1e-6);
+  const indexOut =
+    (bends.index < indexMax && indexReaches) ||
+    tipRatio > (wasDrawing ? keepDrawing.indexTipRatio : GESTURE.indexTipRatio);
+  // 주먹: 검지도 많이 굽었고 손끝도 중지 끝과 비슷한 거리 (둘 다 맞아야 함 → 그리는 중 쉽게 안 끊김)
+  const indexFolded = bends.index > foldedMin && tipRatio < GESTURE.fistTipRatio;
 
   const gap = thumbGap(lm);
   const thumbPressed = gap < (wasDrawing ? keepDrawing.thumbPressMax : thumbPressMax);
+  const othersFolded = others.every((n) => bends[n] > otherMin);
 
   let pose = 'other';
-  if (bends.index < indexMax && indexReaches && others.every((n) => bends[n] > otherMin)) {
+  if (othersFolded && indexOut) {
     pose = thumbPressed ? 'draw' : 'aim';
+  } else if (wasDrawing && othersFolded && thumbPressed && !indexFolded) {
+    // 그리는 중에는 엄지만 붙어 있으면 검지 모양이 애매해도 계속 그린다 (획이 끈적하게 이어지도록)
+    pose = 'draw';
   }
   else if (isStraight('index') && others.every(isStraight)) pose = 'open';
-  else if (bends.index > foldedMin && others.every((n) => bends[n] > foldedMin)) pose = 'fist';
+  else if (indexFolded && others.every((n) => bends[n] > foldedMin)) pose = 'fist';
 
-  return { pose, bends, thumbGap: gap };
+  return { pose, bends, thumbGap: gap, tipRatio };
 }

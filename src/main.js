@@ -38,6 +38,10 @@ let lastDrawTime = -Infinity;
 let liftStreak = 0;
 // 엄지~중지 거리 (상태 표시줄에 보여줘서 config의 thumbPressMax 맞추기 쉽게)
 let lastThumbGap = null;
+// 검지 끝/중지 끝 거리 비율 (config의 indexTipRatio 맞추기용)
+let lastTipRatio = null;
+// 획을 바로 끝내는 분명한 신호: 엄지 뗌, 손바닥, 주먹
+const LIFT_POSES = new Set(['aim', 'open', 'fist']);
 
 function setStatus(text) {
   statusEl.textContent = text;
@@ -139,8 +143,9 @@ function handleFrame(result, timeSec) {
 
   // 자세 판별은 3D 좌표(worldLandmarks)로 해서 손 각도에 덜 민감하게
   const world = result.worldLandmarks?.[0] ?? landmarks;
-  const { pose, thumbGap } = classifyPose(world, strokes.isDrawing);
+  const { pose, thumbGap, tipRatio } = classifyPose(world, strokes.isDrawing);
   lastThumbGap = thumbGap;
+  lastTipRatio = tipRatio;
   const tip = tipFilter.filter(toCanvas(landmarks[INDEX_TIP]), timeSec);
 
   if (pose === 'draw') {
@@ -149,17 +154,17 @@ function handleFrame(result, timeSec) {
   } else {
     drawStreak = 0;
   }
-  liftStreak = pose === 'aim' ? liftStreak + 1 : 0;
+  liftStreak = LIFT_POSES.has(pose) ? liftStreak + 1 : 0;
 
   if (strokes.isDrawing) {
-    // 엄지를 뗀 건 '펜을 들겠다'는 분명한 신호라 기다리지 않고 바로 끝낸다
+    // 엄지 뗌·손바닥·주먹은 '펜을 들겠다'는 분명한 신호라 기다리지 않고 바로 끝낸다
     // (기다리는 동안 다음 획 위치로 옮기는 경로가 이어 그려지지 않게)
     if (stopped() || liftStreak >= STROKE.liftFrames) {
       strokes.end();
     } else {
       const d = dist(strokes.lastPendingPoint, tip);
       const maxJump = Math.hypot(canvas.width, canvas.height) * STROKE.maxJumpRatio;
-      if (pose === 'aim') {
+      if (LIFT_POSES.has(pose)) {
         // 펜 듦: 이동 경로는 보류하지도 않는다
       } else if (pose !== 'draw') {
         // 잠깐 다른 자세로 인식됨: 점을 보류해 두고, 곧 다시 그리기 자세가 되면 이어 붙인다
@@ -205,7 +210,9 @@ function loop(landmarker) {
         fpsStart = now;
       }
       const poseText = pose ? POSE_LABEL[pose] : '손 없음';
-      const gapText = pose ? ` · 엄지 거리 ${lastThumbGap.toFixed(2)}` : '';
+      const gapText = pose
+        ? ` · 엄지 거리 ${lastThumbGap.toFixed(2)} · 검지 비율 ${lastTipRatio.toFixed(2)}`
+        : '';
       setStatus(`${poseText} · ${fps} fps · 획 ${strokes.strokes.length}개${gapText}`);
     }
     requestAnimationFrame(tick);
