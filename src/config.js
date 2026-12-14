@@ -74,7 +74,6 @@ export const DRAW = {
   minLineWidth: 2,
   maxLineWidth: 30,
   smoothLevel: 3, // 글씨 보정 강도 기본값 (SMOOTH_LEVELS의 번호, 툴바에서 변경)
-  brush: true, // 붓펜 기본값 (툴바에서 켜고 끔)
   // PNG 저장 시 배경색 (null이면 투명 배경). 네온이 잘 보이도록 어두운 색
   saveBackground: '#0b0b14',
 };
@@ -153,6 +152,10 @@ export const BEAUTIFY = {
   cornerAngle: 55, // 이보다 크게 꺾인 곳은 모서리로 보고 둥글게 만들지 않음 (ㄱ, ㄴ 등)
   // 꺾인 곳 양쪽 선이 둘 다 이 길이(px) 이상일 때만 모서리로 인정 (떨림으로 생긴 짧은 꺾임은 둥글게)
   cornerMinLength: 6,
+  // 직선 보정: 모서리 사이 한 조각이 거의 직선이면 자로 그은 듯 곧게 편다 (ㅡ, ㅣ, ㄴ, t 등이 중간에 튕기지 않게)
+  // 휘어진 정도(직선에서 가장 먼 거리 ÷ 길이)가 이 비율 이하면 직선. 곡선까지 펴지면 낮추고, 직선이 덜 펴지면 올릴 것
+  straightRatio: 0.06,
+  straightMinLength: 25, // 이보다 짧은 조각(px)은 펴지 않음 (작은 글씨 모양 보존)
 };
 
 // 화면 UI

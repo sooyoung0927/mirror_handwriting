@@ -121,6 +121,22 @@ function spline(v, spacing, out) {
   }
 }
 
+// 조각이 거의 직선인지: 양 끝을 이은 직선에서 가장 먼 꼭짓점까지 거리가 길이의 straightRatio 이하
+function isStraight(seg) {
+  const a = seg[0];
+  const b = seg[seg.length - 1];
+  const len = dist(a, b);
+  if (len < BEAUTIFY.straightMinLength) return false;
+  const maxDev = Math.max(...seg.map((p) => segDist(p, a, b)));
+  return maxDev <= len * BEAUTIFY.straightRatio;
+}
+
+// 두 점 사이를 spacing 간격의 점들로 곧게 잇는다 (끝점은 넣지 않음)
+function line(a, b, spacing, out) {
+  const n = Math.max(1, Math.ceil(dist(a, b) / spacing));
+  for (let s = 0; s < n; s++) out.push(lerp(a, b, s / n));
+}
+
 /**
  * @param points 원본 점 배열
  * @param level { presmooth, tolerance } 보정 강도 (config의 SMOOTH_LEVELS[].beautify)
@@ -145,7 +161,9 @@ export function beautify(points, { presmooth, tolerance }) {
       dist(v[i - 1], v[i]) >= cornerMinLength &&
       dist(v[i], v[i + 1]) >= cornerMinLength;
     if (isEnd || isCorner) {
-      spline(v.slice(start, i + 1), spacing, out);
+      const seg = v.slice(start, i + 1);
+      if (isStraight(seg)) line(seg[0], seg[seg.length - 1], spacing, out);
+      else spline(seg, spacing, out);
       start = i;
     }
   }

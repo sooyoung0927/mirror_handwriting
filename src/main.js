@@ -48,7 +48,7 @@ const style = {
   lineWidth: DRAW.lineWidth,
   neon: true, // 네온은 항상 켬
   smooth: null, // 다 그린 선 다듬기 강도 (applySmoothLevel에서 정함)
-  brush: DRAW.brush,
+  brush: true, // 붓펜은 항상 켬
 };
 let tipFilter;
 const lazyPen = new LazyPen(0);
@@ -328,13 +328,6 @@ function setupToolbar() {
   smooth.value = DRAW.smoothLevel;
   smooth.addEventListener('change', () => {
     applySmoothLevel(Number(smooth.value));
-    updatePreview();
-  });
-  // 붓펜: 다음 획부터 적용
-  const brush = document.getElementById('brush');
-  brush.checked = style.brush;
-  brush.addEventListener('change', () => {
-    style.brush = brush.checked;
     updatePreview();
   });
   updatePreview();
