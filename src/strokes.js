@@ -25,10 +25,10 @@ function tracePath(ctx, pts) {
   ctx.lineTo(last.x, last.y);
 }
 
-/** 획 하나를 그린다. extraPoint가 있으면 끝에 이어 붙여 그린다(손끝까지 선을 잇기 위해). */
-function displayPoints(stroke, extraPoint) {
-  if (extraPoint) {
-    const raw = [...stroke.points, extraPoint];
+/** 획 하나를 그린다. extra(점 배열)가 있으면 끝에 이어 붙여 그린다(보류 중인 점, 손끝까지 선을 잇기 위해). */
+function displayPoints(stroke, extra) {
+  if (extra?.length) {
+    const raw = [...stroke.points, ...extra];
     return stroke.smooth ? beautify(raw, stroke.smooth) : raw;
   }
   if (!stroke.smooth) return stroke.points;
@@ -151,10 +151,10 @@ function renderBrushStroke(ctx, stroke, pts, raw, live) {
   ctx.restore();
 }
 
-export function renderStroke(ctx, stroke, extraPoint = null, live = false) {
-  const pts = displayPoints(stroke, extraPoint);
+export function renderStroke(ctx, stroke, extra = null, live = false) {
+  const pts = displayPoints(stroke, extra);
   if (stroke.brush) {
-    const raw = extraPoint ? [...stroke.points, extraPoint] : stroke.points;
+    const raw = extra?.length ? [...stroke.points, ...extra] : stroke.points;
     renderBrushStroke(ctx, stroke, pts, raw, live);
     return;
   }
@@ -246,9 +246,12 @@ export function createStrokeLayer(canvas) {
       pending = [];
     },
 
-    /** 그리는 중인 획을 targetCtx에 그린다. tip을 주면 선을 손끝까지 잇는다. */
+    /**
+     * 그리는 중인 획을 targetCtx에 그린다. tip을 주면 선을 손끝까지 잇는다.
+     * 보류 중인 점도 함께 그려서, 잠깐 애매한 자세로 인식될 때 선이 줄었다 늘었다(깜빡) 하지 않게 한다
+     */
     renderLive(targetCtx, tip = null) {
-      if (current) renderStroke(targetCtx, current, tip, true);
+      if (current) renderStroke(targetCtx, current, tip ? [...pending, tip] : pending, true);
     },
 
     /** 모든 획(그리는 중인 것 포함)을 targetCtx에 그린다. PNG 저장용 */

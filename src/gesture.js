@@ -64,7 +64,7 @@ export function classifyPose(lm, wasDrawing = false) {
   // 검지 끝이 (접힌) 중지 끝보다 손목에서 몇 배 먼지. 검지가 카메라를 향해 짧아 보여도 비교적 안정적
   const tipRatio = dist3(lm[WRIST], lm[8]) / (dist3(lm[WRIST], lm[12]) || 1e-6);
   // 검지가 크게 굽었으면 주먹을 쥐는 중: 다른 기준이 '폄'이라 해도 쓰지 않는다
-  const indexBentHard = bends.index > GESTURE.indexMaxBend;
+  const indexBentHard = bends.index > (wasDrawing ? keepDrawing.indexMaxBend : GESTURE.indexMaxBend);
   const indexOut =
     !indexBentHard &&
     ((bends.index < indexMax && indexReaches) ||
