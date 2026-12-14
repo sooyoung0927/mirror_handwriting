@@ -81,27 +81,6 @@ body {
   opacity: 0.8;
 }
 
-#palette {
-  display: flex;
-  gap: 6px;
-}
-
-.swatch {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 2px solid #444;
-  padding: 0;
-  cursor: pointer;
-}
-
-.swatch.selected {
-  border-color: #fff;
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-  transform: scale(1.12);
-}
-
 #brushPreview {
   width: 120px;
   height: 48px;
@@ -121,7 +100,7 @@ body {
   min-width: 2.5em;
 }
 
-#toolbar button:not(.swatch),
+#toolbar button,
 #toolbar select {
   padding: 6px 12px;
   border: 1px solid #3a3a3a;
@@ -132,7 +111,7 @@ body {
   cursor: pointer;
 }
 
-#toolbar button:not(.swatch):hover {
+#toolbar button:hover {
   background: #2a2a2a;
 }
 

@@ -310,21 +310,6 @@ function setupToolbarAutoHide() {
 }
 
 function setupToolbar() {
-  const palette = document.getElementById('palette');
-  for (const color of DRAW.palette) {
-    const btn = document.createElement('button');
-    btn.className = 'swatch';
-    btn.style.background = color;
-    btn.title = color;
-    btn.classList.toggle('selected', color === style.color);
-    btn.addEventListener('click', () => {
-      style.color = color;
-      updatePreview();
-      for (const b of palette.children) b.classList.toggle('selected', b === btn);
-    });
-    palette.appendChild(btn);
-  }
-
   const width = document.getElementById('width');
   const widthValue = document.getElementById('widthValue');
   width.min = DRAW.minLineWidth;

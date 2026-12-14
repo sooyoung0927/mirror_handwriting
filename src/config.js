@@ -69,9 +69,8 @@ export const GESTURE = {
 
 // 그리기 기본값과 UI 선택지
 export const DRAW = {
-  color: '#ff3d71',
+  color: '#b3262e', // 선 색 (고정). 톤다운된 산타 옷 빨강
   lineWidth: 6,
-  palette: ['#ff3d71', '#ffb300', '#ffeb3b', '#00e676', '#00b0ff', '#7c4dff', '#ffffff', '#000000'],
   minLineWidth: 2,
   maxLineWidth: 30,
   smoothLevel: 3, // 글씨 보정 강도 기본값 (SMOOTH_LEVELS의 번호, 툴바에서 변경)
