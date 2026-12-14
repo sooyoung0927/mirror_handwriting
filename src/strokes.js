@@ -69,13 +69,15 @@ function rawPressures(raw) {
 }
 
 // 다듬어진 점마다의 굵기(반지름). 원래 점의 힘을 길이 비율로 옮기고, 획 양 끝은 붓처럼 뾰족하게
-function brushRadii(raw, pts, lineWidth) {
+function brushRadii(raw, pts, lineWidth, live) {
   const pr = rawPressures(raw);
   const rawAcc = cumulative(raw);
   const acc = cumulative(pts);
   const rawTotal = rawAcc[rawAcc.length - 1] || 1;
   const total = acc[acc.length - 1] || 1;
-  const { taperStart, taperEnd, taperMin } = BRUSH;
+  const { taperStart, taperMin } = BRUSH;
+  // 쓰는 중인 획은 끝을 뾰족하게 하지 않는다 (펜 끝까지 선이 바로 보여야 손과 어긋나 보이지 않음)
+  const taperEnd = live ? 0 : BRUSH.taperEnd;
   let k = 0;
   return pts.map((_, j) => {
     const s = (acc[j] / total) * rawTotal;
@@ -89,15 +91,29 @@ function brushRadii(raw, pts, lineWidth) {
   });
 }
 
-// 굵기가 변하는 선의 모양을 경로로 만든다: 점마다 원, 이웃한 점 사이는 사다리꼴.
+// 진행 방향이 이 각도(라디안)보다 크게 꺾이는 점에만 원을 넣어 이음새 틈을 메운다 (원이 많으면 느려짐)
+const JOINT_TURN = (12 * Math.PI) / 180;
+
+function turnsAt(pts, i) {
+  if (i === 0 || i === pts.length - 1) return true; // 양 끝은 둥글게
+  const a1 = Math.atan2(pts[i].y - pts[i - 1].y, pts[i].x - pts[i - 1].x);
+  const a2 = Math.atan2(pts[i + 1].y - pts[i].y, pts[i + 1].x - pts[i].x);
+  let d = Math.abs(a2 - a1);
+  if (d > Math.PI) d = 2 * Math.PI - d;
+  return d > JOINT_TURN;
+}
+
+// 굵기가 변하는 선의 모양을 경로로 만든다: 이웃한 점 사이는 사다리꼴, 꺾이는 점과 양 끝엔 원.
 // 모든 조각을 같은 방향(반시계)으로 그려서 겹쳐도 구멍이 나지 않고, 한 번에 채워 네온 얼룩이 없다
 function traceBrush(ctx, pts, radii) {
   ctx.beginPath();
   for (let i = 0; i < pts.length; i++) {
     const { x, y } = pts[i];
     const r = Math.max(0.3, radii[i]);
-    ctx.moveTo(x + r, y);
-    ctx.arc(x, y, r, 0, Math.PI * 2, true);
+    if (turnsAt(pts, i)) {
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI * 2, true);
+    }
     if (i === 0) continue;
     const a = pts[i - 1];
     const len = dist(a, pts[i]);
@@ -113,8 +129,8 @@ function traceBrush(ctx, pts, radii) {
   }
 }
 
-function renderBrushStroke(ctx, stroke, pts, raw) {
-  const radii = brushRadii(raw, pts, stroke.lineWidth);
+function renderBrushStroke(ctx, stroke, pts, raw, live) {
+  const radii = brushRadii(raw, pts, stroke.lineWidth, live);
   ctx.save();
   ctx.fillStyle = stroke.color;
   traceBrush(ctx, pts, radii);
@@ -135,10 +151,11 @@ function renderBrushStroke(ctx, stroke, pts, raw) {
   ctx.restore();
 }
 
-export function renderStroke(ctx, stroke, extraPoint = null) {
+export function renderStroke(ctx, stroke, extraPoint = null, live = false) {
   const pts = displayPoints(stroke, extraPoint);
   if (stroke.brush) {
-    renderBrushStroke(ctx, stroke, pts, extraPoint ? [...stroke.points, extraPoint] : stroke.points);
+    const raw = extraPoint ? [...stroke.points, extraPoint] : stroke.points;
+    renderBrushStroke(ctx, stroke, pts, raw, live);
     return;
   }
   ctx.save();
@@ -231,7 +248,7 @@ export function createStrokeLayer(canvas) {
 
     /** 그리는 중인 획을 targetCtx에 그린다. tip을 주면 선을 손끝까지 잇는다. */
     renderLive(targetCtx, tip = null) {
-      if (current) renderStroke(targetCtx, current, tip);
+      if (current) renderStroke(targetCtx, current, tip, true);
     },
 
     /** 모든 획(그리는 중인 것 포함)을 targetCtx에 그린다. PNG 저장용 */
