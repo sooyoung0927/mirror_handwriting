@@ -40,8 +40,10 @@ function thumbGap(lm) {
 
 /**
  * 손 자세를 판별한다.
- * - draw: 검지를 펴고 나머지는 접은 채 엄지를 중지에 붙임 (펜을 댐)
- * - aim:  검지를 펴고 나머지는 접었지만 엄지를 뗌 (펜을 듦, 위치만 보여줌)
+ * GESTURE.penMode에 따라
+ * - 'point': draw = 검지만 폄 / aim = 검지+중지를 폄(V자, 펜 듦)
+ * - 'thumb': draw = 검지만 펴고 엄지를 중지에 붙임 / aim = 엄지를 뗌
+ * aim은 펜을 든 상태라 위치만 보여주고 그리지 않는다.
  * @param lm 3D 랜드마크(worldLandmarks 권장)
  * @param wasDrawing 직전에 그리는 중이었는지. 그렇다면 기준을 느슨하게 해 쉽게 끊기지 않게 한다
  * @returns {{ pose: 'draw' | 'aim' | 'open' | 'fist' | 'other', bends: Record<string, number>, thumbGap: number }}
@@ -72,14 +74,24 @@ export function classifyPose(lm, wasDrawing = false) {
   const othersFolded = others.every((n) => bends[n] > otherMin);
 
   let pose = 'other';
-  if (othersFolded && indexOut) {
+  if (GESTURE.penMode === 'point') {
+    // 중지도 펴졌는지 (V자 = 펜 듦)
+    const middleUp =
+      bends.middle < straightMax &&
+      dist3(lm[WRIST], lm[12]) > dist3(lm[WRIST], lm[10]) * indexReachRatio;
+    const ringPinkyFolded = bends.ring > otherMin && bends.pinky > otherMin;
+    if (ringPinkyFolded && indexOut && middleUp) pose = 'aim';
+    else if (othersFolded && indexOut) pose = 'draw';
+    // 그리는 중에는 중지를 펴지 않는 한 검지 모양이 애매해도 계속 쓴다 (획이 끈적하게 이어지도록)
+    else if (wasDrawing && ringPinkyFolded && !middleUp && !indexFolded) pose = 'draw';
+  } else if (othersFolded && indexOut) {
     pose = thumbPressed ? 'draw' : 'aim';
   } else if (wasDrawing && othersFolded && thumbPressed && !indexFolded) {
     // 그리는 중에는 엄지만 붙어 있으면 검지 모양이 애매해도 계속 그린다 (획이 끈적하게 이어지도록)
     pose = 'draw';
   }
-  else if (isStraight('index') && others.every(isStraight)) pose = 'open';
-  else if (indexFolded && others.every((n) => bends[n] > foldedMin)) pose = 'fist';
+  if (pose === 'other' && isStraight('index') && others.every(isStraight)) pose = 'open';
+  else if (pose === 'other' && indexFolded && others.every((n) => bends[n] > foldedMin)) pose = 'fist';
 
   return { pose, bends, thumbGap: gap, tipRatio };
 }

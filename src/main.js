@@ -1,5 +1,5 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
-import { WASM_URL, MODEL_URL, CAMERA, HAND, DEBUG_DRAW, DRAW, SMOOTHING, STROKE } from './config.js';
+import { WASM_URL, MODEL_URL, CAMERA, HAND, DEBUG_DRAW, DRAW, SMOOTHING, STROKE, GESTURE } from './config.js';
 import { classifyPose } from './gesture.js';
 import { createStrokeLayer, renderStroke } from './strokes.js';
 import { PointFilter } from './smoothing.js';
@@ -7,8 +7,11 @@ import { PointFilter } from './smoothing.js';
 const INDEX_TIP = 8;
 
 const POSE_LABEL = {
-  draw: '✏️ 그리는 중',
-  aim: '☝️ 펜 듦 (엄지를 중지에 붙이면 그려져요)',
+  draw: '✏️ 쓰는 중',
+  aim:
+    GESTURE.penMode === 'point'
+      ? '✌️ 펜 듦 (중지를 접으면 써져요)'
+      : '☝️ 펜 듦 (엄지를 중지에 붙이면 써져요)',
   open: '✋ 손바닥 (멈춤)',
   fist: '✊ 주먹 (멈춤)',
   other: '멈춤',
@@ -36,6 +39,8 @@ let drawStreak = 0;
 let lastDrawTime = -Infinity;
 // 엄지를 뗀(펜 듦) 자세가 연속으로 몇 프레임인지
 let liftStreak = 0;
+// 펜 듦 자세가 처음 나온 시각(초)
+let liftStartTime = 0;
 // 엄지~중지 거리 (상태 표시줄에 보여줘서 config의 thumbPressMax 맞추기 쉽게)
 let lastThumbGap = null;
 // 검지 끝/중지 끝 거리 비율 (config의 indexTipRatio 맞추기용)
@@ -146,7 +151,8 @@ function handleFrame(result, timeSec) {
   const { pose, thumbGap, tipRatio } = classifyPose(world, strokes.isDrawing);
   lastThumbGap = thumbGap;
   lastTipRatio = tipRatio;
-  const tip = tipFilter.filter(toCanvas(landmarks[INDEX_TIP]), timeSec);
+  // 점마다 시각을 남겨 두면 펜을 들 때 생긴 꼬리를 시간으로 잘라낼 수 있다
+  const tip = { ...tipFilter.filter(toCanvas(landmarks[INDEX_TIP]), timeSec), t: timeSec };
 
   if (pose === 'draw') {
     drawStreak++;
@@ -155,11 +161,16 @@ function handleFrame(result, timeSec) {
     drawStreak = 0;
   }
   liftStreak = LIFT_POSES.has(pose) ? liftStreak + 1 : 0;
+  if (liftStreak === 1) liftStartTime = timeSec;
 
   if (strokes.isDrawing) {
     // 엄지 뗌·손바닥·주먹은 '펜을 들겠다'는 분명한 신호라 기다리지 않고 바로 끝낸다
     // (기다리는 동안 다음 획 위치로 옮기는 경로가 이어 그려지지 않게)
-    if (stopped() || liftStreak >= STROKE.liftFrames) {
+    if (liftStreak >= STROKE.liftFrames) {
+      // 자세가 바뀌는 동안 손끝이 움직여 생긴 꼬리를 잘라낸다
+      strokes.trimAfter(liftStartTime - STROKE.liftTrimMs / 1000);
+      strokes.end();
+    } else if (stopped()) {
       strokes.end();
     } else {
       const d = dist(strokes.lastPendingPoint, tip);

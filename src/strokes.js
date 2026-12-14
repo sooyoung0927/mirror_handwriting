@@ -116,6 +116,13 @@ export function createStrokeLayer(canvas) {
       return pending.length ? pending[pending.length - 1] : this.lastPoint;
     },
 
+    /** 시각 t(초) 이후에 들어간 점을 지운다 (펜을 들 때 생긴 꼬리 제거). 첫 점은 남긴다 */
+    trimAfter(t) {
+      if (!current) return;
+      const pts = current.points;
+      while (pts.length > 1 && pts[pts.length - 1].t > t) pts.pop();
+    },
+
     end() {
       if (current) renderStroke(ctx, current);
       current = null;
