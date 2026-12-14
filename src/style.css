@@ -6,21 +6,45 @@ body {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: #111;
+  background: radial-gradient(ellipse at top, #1d2d55 0%, #0c1326 55%, #070a14 100%) fixed;
   color: #eee;
   font-family: system-ui, sans-serif;
+  /* 양옆 트리 영역 너비 */
+  --deco: clamp(60px, 9vw, 170px);
+}
+
+/* 배경에 내리는 눈 (모든 것 뒤) */
+#bgSnow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+#scene {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
 }
 
 #stage {
   position: relative;
-  /* 가로로 넓게, 단 툴바가 보이도록 화면 높이를 넘지 않게 */
-  width: min(1280px, 95vw, (100vh - 160px) * 16 / 9);
+  /* 가로로 넓게, 단 양옆 꾸밈과 툴바가 보이도록 화면을 넘지 않게 */
+  width: min(1280px, 95vw - 2 * var(--deco) - 32px, (100vh - 180px) * 16 / 9);
   aspect-ratio: 16 / 9;
   background: #000;
+  /* 지팡이 사탕 무늬 액자 */
+  border: 8px solid;
+  border-image: repeating-linear-gradient(45deg, #d32f2f 0 12px, #fafafa 12px 24px) 8;
+  box-shadow: 0 0 40px rgba(255, 213, 79, 0.15);
 }
 
 #video,
 #camera,
+#vignette,
+#snow,
 #drawing,
 #overlay {
   position: absolute;
@@ -35,10 +59,116 @@ body {
 }
 
 /* 거울처럼 좌우 반전. 그림 캔버스는 반전하지 않고 좌표를 JS에서 뒤집는다 */
+/* 필터(filter)는 툴바에서 고른 값을 JS가 넣는다 (config의 DECOR.cameraFilters) */
 #camera {
   transform: scaleX(-1);
-  /* 영상을 살짝 어둡게 해서 네온 선이 잘 보이게 */
-  filter: brightness(0.7);
+}
+
+/* 가장자리를 어둡게 */
+#vignette,
+#snow {
+  pointer-events: none;
+}
+
+#vignette {
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 20, 0.55) 100%);
+}
+
+/* ---- 꼬마전구 ---- */
+#lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12px;
+  height: 40px;
+  pointer-events: none;
+}
+
+#lights .wire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bulb {
+  position: absolute;
+  width: 9px;
+  height: 14px;
+  margin-left: -4.5px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--c);
+  box-shadow: 0 0 10px 3px var(--c);
+  animation: twinkle 1.8s ease-in-out infinite alternate;
+}
+
+.bulb::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: -3px;
+  width: 5px;
+  height: 4px;
+  background: #2e4d31;
+  border-radius: 1px;
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+    box-shadow: 0 0 3px 1px var(--c);
+  }
+}
+
+/* ---- 양옆 트리 ---- */
+.deco {
+  width: var(--deco);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.deco.right {
+  transform: scaleX(-1);
+}
+
+.deco svg {
+  width: 100%;
+  overflow: visible;
+}
+
+.tree .ball {
+  fill: var(--c);
+  filter: drop-shadow(0 0 3px var(--c));
+  animation: twinkle-ball 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle-ball {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.tree .star {
+  fill: #ffd54f;
+  filter: drop-shadow(0 0 6px #ffd54f);
+  animation: twinkle-ball 2.4s ease-in-out infinite alternate;
+}
+
+.ornaments .swing {
+  animation: swing 3s ease-in-out infinite alternate;
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
 }
 
 #status {
@@ -116,4 +246,13 @@ body {
   gap: 4px;
   font-size: 14px;
   cursor: pointer;
+}
+
+#toolbar select {
+  padding: 4px 6px;
+  border: 1px solid #555;
+  border-radius: 6px;
+  background: #222;
+  color: #eee;
+  font-size: 14px;
 }

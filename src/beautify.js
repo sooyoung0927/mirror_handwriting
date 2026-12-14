@@ -121,10 +121,14 @@ function spline(v, spacing, out) {
   }
 }
 
-/** @param points 원본 점 배열 @returns 다듬어진 점 배열 */
-export function beautify(points) {
+/**
+ * @param points 원본 점 배열
+ * @param level { presmooth, tolerance } 보정 강도 (config의 SMOOTH_LEVELS[].beautify)
+ * @returns 다듬어진 점 배열
+ */
+export function beautify(points, { presmooth, tolerance }) {
   if (points.length < 3) return points;
-  const { spacing, presmooth, tolerance, cornerAngle, cornerMinLength } = BEAUTIFY;
+  const { spacing, cornerAngle, cornerMinLength } = BEAUTIFY;
 
   const clean = gaussian(resample(points, spacing), presmooth / spacing);
   const v = simplify(clean, tolerance);

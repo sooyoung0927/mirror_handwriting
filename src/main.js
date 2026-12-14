@@ -1,8 +1,21 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
-import { WASM_URL, MODEL_URL, CAMERA, HAND, DEBUG_DRAW, DRAW, SMOOTHING, STROKE, GESTURE, LAZY_PEN } from './config.js';
+import {
+  WASM_URL,
+  MODEL_URL,
+  CAMERA,
+  HAND,
+  DEBUG_DRAW,
+  DRAW,
+  SMOOTHING,
+  SMOOTH_LEVELS,
+  STROKE,
+  GESTURE,
+  LAZY_PEN,
+} from './config.js';
 import { classifyPose } from './gesture.js';
 import { createStrokeLayer, renderStroke } from './strokes.js';
 import { PointFilter, LazyPen } from './smoothing.js';
+import { setupDecor } from './decor.js';
 
 const INDEX_TIP = 8;
 
@@ -34,11 +47,20 @@ const style = {
   color: DRAW.color,
   lineWidth: DRAW.lineWidth,
   neon: DRAW.neon,
-  smooth: DRAW.smooth,
+  smooth: null, // 다 그린 선 다듬기 강도 (applySmoothLevel에서 정함)
   brush: DRAW.brush,
 };
-const tipFilter = new PointFilter(SMOOTHING);
-const lazyPen = new LazyPen(LAZY_PEN.radius);
+let tipFilter;
+const lazyPen = new LazyPen(0);
+
+// 글씨 보정 강도를 바꾼다: 손끝 떨림 거르기, 줄 달린 펜 길이, 선 다듬기 강도를 한꺼번에
+function applySmoothLevel(i) {
+  const level = SMOOTH_LEVELS[i];
+  tipFilter = new PointFilter({ ...SMOOTHING, minCutoff: level.minCutoff });
+  lazyPen.radius = level.lazyRadius;
+  style.smooth = level.beautify;
+}
+applySmoothLevel(DRAW.smoothLevel);
 
 // 그리기 자세가 연속으로 몇 프레임 유지됐는지 (획 시작 안정화)
 let drawStreak = 0;
@@ -303,11 +325,12 @@ function setupToolbar() {
     updatePreview();
   });
 
-  // 자동 보정: 다음 획부터 적용 (이미 그린 획은 그대로)
+  // 글씨 보정 강도: 다음 획부터 적용 (이미 그린 획은 그대로)
   const smooth = document.getElementById('smooth');
-  smooth.checked = style.smooth;
+  SMOOTH_LEVELS.forEach((level, i) => smooth.add(new Option(level.label, i)));
+  smooth.value = DRAW.smoothLevel;
   smooth.addEventListener('change', () => {
-    style.smooth = smooth.checked;
+    applySmoothLevel(Number(smooth.value));
     updatePreview();
   });
   // 붓펜: 다음 획부터 적용
@@ -352,6 +375,7 @@ function savePng() {
 
 async function main() {
   setupToolbar();
+  setupDecor();
   try {
     setStatus('카메라 권한을 요청하는 중…');
     await startCamera();

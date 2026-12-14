@@ -63,11 +63,14 @@ export function classifyPose(lm, wasDrawing = false) {
   const indexReaches = dist3(lm[WRIST], lm[8]) > dist3(lm[WRIST], lm[6]) * indexReachRatio;
   // 검지 끝이 (접힌) 중지 끝보다 손목에서 몇 배 먼지. 검지가 카메라를 향해 짧아 보여도 비교적 안정적
   const tipRatio = dist3(lm[WRIST], lm[8]) / (dist3(lm[WRIST], lm[12]) || 1e-6);
+  // 검지가 크게 굽었으면 주먹을 쥐는 중: 다른 기준이 '폄'이라 해도 쓰지 않는다
+  const indexBentHard = bends.index > GESTURE.indexMaxBend;
   const indexOut =
-    (bends.index < indexMax && indexReaches) ||
-    tipRatio > (wasDrawing ? keepDrawing.indexTipRatio : GESTURE.indexTipRatio);
-  // 주먹: 검지도 많이 굽었고 손끝도 중지 끝과 비슷한 거리 (둘 다 맞아야 함 → 그리는 중 쉽게 안 끊김)
-  const indexFolded = bends.index > foldedMin && tipRatio < GESTURE.fistTipRatio;
+    !indexBentHard &&
+    ((bends.index < indexMax && indexReaches) ||
+      tipRatio > (wasDrawing ? keepDrawing.indexTipRatio : GESTURE.indexTipRatio));
+  // 주먹: 검지가 크게 굽었거나, 꽤 굽었고 손끝도 중지 끝과 비슷한 거리
+  const indexFolded = indexBentHard || (bends.index > foldedMin && tipRatio < GESTURE.fistTipRatio);
 
   const gap = thumbGap(lm);
   const thumbPressed = gap < (wasDrawing ? keepDrawing.thumbPressMax : thumbPressMax);
