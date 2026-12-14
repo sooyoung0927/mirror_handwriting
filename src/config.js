@@ -64,7 +64,7 @@ export const GESTURE = {
 // 그리기 기본값과 UI 선택지
 export const DRAW = {
   color: '#ff3d71',
-  lineWidth: 8,
+  lineWidth: 6,
   palette: ['#ff3d71', '#ffb300', '#ffeb3b', '#00e676', '#00b0ff', '#7c4dff', '#ffffff', '#000000'],
   minLineWidth: 2,
   maxLineWidth: 30,
@@ -89,9 +89,16 @@ export const NEON = {
 // beta: 높을수록 빠르게 움직일 때 지연이 줄어듦
 // dCutoff: 높을수록 움직이기 시작하는 순간을 빨리 알아채 지연이 줄어듦
 export const SMOOTHING = {
-  minCutoff: 1.0, // 낮출수록 선이 부드럽지만 손끝을 조금 늦게 따라옴
+  minCutoff: 1.5, // 낮출수록 선이 부드럽지만 손끝을 조금 늦게 따라옴 (떨림은 줄 달린 펜이 주로 잡음)
   beta: 0.05,
   dCutoff: 3.0,
+};
+
+// 줄 달린 펜(레이지 브러시): 펜이 손끝에 이 길이(px)의 줄로 묶여 끌려온다.
+// 클수록 선이 매끈하고 둥글지만 펜이 손끝보다 뒤처지고 작은 글씨의 디테일이 줄어듦. 0이면 끔
+export const LAZY_PEN = {
+  radius: 10,
+  ropeColor: 'rgba(255,255,255,0.6)', // 펜과 손끝을 잇는 줄 표시 색
 };
 
 // 획 안정화 (3단계)

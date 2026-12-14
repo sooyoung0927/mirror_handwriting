@@ -1,8 +1,8 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
-import { WASM_URL, MODEL_URL, CAMERA, HAND, DEBUG_DRAW, DRAW, SMOOTHING, STROKE, GESTURE } from './config.js';
+import { WASM_URL, MODEL_URL, CAMERA, HAND, DEBUG_DRAW, DRAW, SMOOTHING, STROKE, GESTURE, LAZY_PEN } from './config.js';
 import { classifyPose } from './gesture.js';
 import { createStrokeLayer, renderStroke } from './strokes.js';
-import { PointFilter } from './smoothing.js';
+import { PointFilter, LazyPen } from './smoothing.js';
 
 const INDEX_TIP = 8;
 
@@ -32,6 +32,7 @@ const strokes = createStrokeLayer(drawingCanvas);
 // 현재 선택된 그리기 스타일 (툴바에서 변경)
 const style = { color: DRAW.color, lineWidth: DRAW.lineWidth, neon: DRAW.neon, smooth: DRAW.smooth };
 const tipFilter = new PointFilter(SMOOTHING);
+const lazyPen = new LazyPen(LAZY_PEN.radius);
 
 // 그리기 자세가 연속으로 몇 프레임 유지됐는지 (획 시작 안정화)
 let drawStreak = 0;
@@ -109,11 +110,20 @@ function drawPoint(p, radius, color) {
 }
 
 // 위쪽 캔버스: 그리는 중인 획 + 손 랜드마크 + 커서 (매 프레임 새로 그림)
-function drawOverlay(landmarks, tip, drawing, extendToTip = false) {
+function drawOverlay(landmarks, tip, drawing, pen = null) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  // 그리는 중이면 선을 보정된 손끝 위치까지 바로 이어서 지연이 덜 느껴지게 한다
-  strokes.renderLive(ctx, extendToTip ? tip : null);
+  // 그리는 중이면 선을 펜 위치까지 바로 이어서 지연이 덜 느껴지게 한다
+  strokes.renderLive(ctx, pen);
   if (!landmarks) return;
+  // 펜과 손끝을 잇는 줄
+  if (pen) {
+    ctx.beginPath();
+    ctx.moveTo(pen.x, pen.y);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.strokeStyle = LAZY_PEN.ropeColor;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
   landmarks.forEach((lm, i) => {
     if (i !== INDEX_TIP) drawPoint(toCanvas(lm), DEBUG_DRAW.pointRadius, DEBUG_DRAW.pointColor);
   });
@@ -152,7 +162,10 @@ function handleFrame(result, timeSec) {
   lastThumbGap = thumbGap;
   lastTipRatio = tipRatio;
   // 점마다 시각을 남겨 두면 펜을 들 때 생긴 꼬리를 시간으로 잘라낼 수 있다
-  const tip = { ...tipFilter.filter(toCanvas(landmarks[INDEX_TIP]), timeSec), t: timeSec };
+  const tip = tipFilter.filter(toCanvas(landmarks[INDEX_TIP]), timeSec);
+  // 획에 들어가는 점은 줄 달린 펜 위치. 그리지 않을 땐 펜이 손끝에 붙어 있다가 획 시작 때부터 끌려온다
+  // 점마다 시각을 남겨 두면 펜을 들 때 생긴 꼬리를 시간으로 잘라낼 수 있다
+  const pen = { ...(strokes.isDrawing ? lazyPen.follow(tip) : lazyPen.set(tip)), t: timeSec };
 
   if (pose === 'draw') {
     drawStreak++;
@@ -173,29 +186,30 @@ function handleFrame(result, timeSec) {
     } else if (stopped()) {
       strokes.end();
     } else {
-      const d = dist(strokes.lastPendingPoint, tip);
+      const d = dist(strokes.lastPendingPoint, pen);
       const maxJump = Math.hypot(canvas.width, canvas.height) * STROKE.maxJumpRatio;
       if (LIFT_POSES.has(pose)) {
         // 펜 듦: 이동 경로는 보류하지도 않는다
       } else if (pose !== 'draw') {
         // 잠깐 다른 자세로 인식됨: 점을 보류해 두고, 곧 다시 그리기 자세가 되면 이어 붙인다
         // (그대로 멈추면 버려지므로 손을 펴거나 쥘 때 꼬리가 남지 않는다)
-        if (d <= maxJump && d >= STROKE.minPointDistance) strokes.addPending(tip);
+        if (d <= maxJump && d >= STROKE.minPointDistance) strokes.addPending(pen);
       } else if (d > maxJump) {
         // 갑자기 튄 경우(잘못된 인식일 가능성): 획을 끝내고, 튄 자리에서 바로 그리지 않는다.
         // 그 자리에서 startFrames만큼 안정적으로 잡혀야 새 획이 시작된다
         strokes.end();
         drawStreak = 1;
         tipFilter.reset();
+        lazyPen.set(tip);
       } else if (d >= STROKE.minPointDistance) {
-        strokes.add(tip);
+        strokes.add(pen);
       }
     }
   } else if (drawStreak >= STROKE.startFrames) {
-    strokes.begin(tip, style);
+    strokes.begin(pen, style);
   }
 
-  drawOverlay(landmarks, tip, strokes.isDrawing, strokes.isDrawing && pose === 'draw');
+  drawOverlay(landmarks, tip, strokes.isDrawing, strokes.isDrawing && pose === 'draw' ? pen : null);
   return pose;
 }
 

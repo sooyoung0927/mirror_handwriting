@@ -54,3 +54,33 @@ export class PointFilter {
     return { x: this.fx.filter(p.x, t), y: this.fy.filter(p.y, t) };
   }
 }
+
+/**
+ * 줄 달린 펜(레이지 브러시): 펜이 손끝에 짧은 줄로 묶여 있다고 생각한다.
+ * 손끝이 펜에서 radius보다 멀어질 때만 펜이 끌려가므로 떨림은 사라지고 꺾이는 곳은 둥글어진다.
+ */
+export class LazyPen {
+  constructor(radius) {
+    this.radius = radius;
+    this.p = null;
+  }
+
+  /** 펜을 손끝 위치로 바로 옮긴다 (그리지 않을 때) */
+  set(p) {
+    this.p = { x: p.x, y: p.y };
+    return this.p;
+  }
+
+  /** 손끝을 따라 펜을 끌고 간다 */
+  follow(p) {
+    if (!this.p) return this.set(p);
+    const dx = p.x - this.p.x;
+    const dy = p.y - this.p.y;
+    const d = Math.hypot(dx, dy);
+    if (d > this.radius) {
+      const k = (d - this.radius) / d;
+      this.p = { x: this.p.x + dx * k, y: this.p.y + dy * k };
+    }
+    return this.p;
+  }
+}
