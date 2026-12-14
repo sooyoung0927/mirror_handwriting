@@ -70,8 +70,20 @@ export const DRAW = {
   maxLineWidth: 30,
   neon: true, // 네온 효과 기본값 (툴바에서 켜고 끔)
   smooth: true, // 자동 보정 기본값 (툴바에서 켜고 끔)
+  brush: true, // 붓펜 기본값 (툴바에서 켜고 끔)
   // PNG 저장 시 배경색 (null이면 투명 배경). 네온이 잘 보이도록 어두운 색
   saveBackground: '#0b0b14',
+};
+
+// 붓펜: 빠르게 그은 곳은 가늘게, 천천히 그은 곳은 굵게, 획 양 끝은 뾰족하게
+export const BRUSH = {
+  thinning: 0.6, // 빠를 때 얼마나 가늘어지는지 (0이면 굵기 일정)
+  fastSpeed: 1400, // 이 속도(px/초) 이상이면 가장 가늘게
+  minRatio: 0.35, // 가장 가늘 때 굵기 비율
+  pressureSmoothing: 0.25, // 굵기 변화를 얼마나 빨리 따라갈지 (작을수록 굵기가 천천히 변함)
+  taperStart: 14, // 획 시작에서 뾰족하게 빠지는 길이(px)
+  taperEnd: 22, // 획 끝에서 뾰족하게 빠지는 길이(px)
+  taperMin: 0.2, // 획 맨 끝 굵기 비율
 };
 
 // 네온 효과 모양

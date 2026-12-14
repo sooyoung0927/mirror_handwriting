@@ -1,7 +1,7 @@
-import { NEON } from './config.js';
+import { NEON, BRUSH } from './config.js';
 import { beautify } from './beautify.js';
 
-// 획 저장과 그리기. 획 = { color, lineWidth, neon, smooth, points: [{x, y}] } (캔버스 픽셀 좌표)
+// 획 저장과 그리기. 획 = { color, lineWidth, neon, smooth, brush, points: [{x, y, t}] } (캔버스 픽셀 좌표, t는 초)
 // - points는 원본 그대로 저장하고, smooth가 켜져 있으면 그릴 때만 다듬은 모양을 쓴다.
 // - 끝난 획은 그림 캔버스에 한 번만 그려 둔다.
 // - 그리는 중인 획은 매 프레임 위쪽 캔버스에 통째로 다시 그린다.
@@ -40,8 +40,107 @@ function displayPoints(stroke, extraPoint) {
   return stroke._cache;
 }
 
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function cumulative(pts) {
+  const acc = [0];
+  for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + dist(pts[i - 1], pts[i]));
+  return acc;
+}
+
+// 원래 점마다 '붓 누르는 힘'(0~1): 빠르게 움직인 곳일수록 가늘게. 시각(t)이 없으면 모두 1
+function rawPressures(raw) {
+  const { thinning, fastSpeed, minRatio, pressureSmoothing } = BRUSH;
+  const out = [];
+  let p = 1;
+  for (let i = 0; i < raw.length; i++) {
+    let target = 1;
+    if (i > 0 && raw[i].t != null && raw[i - 1].t != null) {
+      const dt = Math.max(raw[i].t - raw[i - 1].t, 1e-3);
+      const speed = dist(raw[i], raw[i - 1]) / dt;
+      target = Math.max(minRatio, 1 - thinning * Math.min(speed / fastSpeed, 1));
+    }
+    // 굵기가 갑자기 바뀌지 않게 서서히 따라감
+    p = i === 0 ? target : p + (target - p) * pressureSmoothing;
+    out.push(p);
+  }
+  if (out.length > 1) out[0] = out[1];
+  return out;
+}
+
+// 다듬어진 점마다의 굵기(반지름). 원래 점의 힘을 길이 비율로 옮기고, 획 양 끝은 붓처럼 뾰족하게
+function brushRadii(raw, pts, lineWidth) {
+  const pr = rawPressures(raw);
+  const rawAcc = cumulative(raw);
+  const acc = cumulative(pts);
+  const rawTotal = rawAcc[rawAcc.length - 1] || 1;
+  const total = acc[acc.length - 1] || 1;
+  const { taperStart, taperEnd, taperMin } = BRUSH;
+  let k = 0;
+  return pts.map((_, j) => {
+    const s = (acc[j] / total) * rawTotal;
+    while (k < raw.length - 2 && rawAcc[k + 1] < s) k++;
+    const span = rawAcc[k + 1] - rawAcc[k];
+    const f = span > 0 ? Math.min(1, (s - rawAcc[k]) / span) : 0;
+    const pressure = raw.length > 1 ? pr[k] + (pr[k + 1] - pr[k]) * f : 1;
+    const ease = (len, taper) => (taper > 0 ? taperMin + (1 - taperMin) * Math.min(1, len / taper) : 1);
+    const taper = Math.min(ease(acc[j], taperStart), ease(total - acc[j], taperEnd));
+    return (lineWidth / 2) * pressure * taper;
+  });
+}
+
+// 굵기가 변하는 선의 모양을 경로로 만든다: 점마다 원, 이웃한 점 사이는 사다리꼴.
+// 모든 조각을 같은 방향(반시계)으로 그려서 겹쳐도 구멍이 나지 않고, 한 번에 채워 네온 얼룩이 없다
+function traceBrush(ctx, pts, radii) {
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const { x, y } = pts[i];
+    const r = Math.max(0.3, radii[i]);
+    ctx.moveTo(x + r, y);
+    ctx.arc(x, y, r, 0, Math.PI * 2, true);
+    if (i === 0) continue;
+    const a = pts[i - 1];
+    const len = dist(a, pts[i]);
+    if (len < 1e-6) continue;
+    const nx = -(y - a.y) / len;
+    const ny = (x - a.x) / len;
+    const ra = Math.max(0.3, radii[i - 1]);
+    ctx.moveTo(a.x + nx * ra, a.y + ny * ra);
+    ctx.lineTo(x + nx * r, y + ny * r);
+    ctx.lineTo(x - nx * r, y - ny * r);
+    ctx.lineTo(a.x - nx * ra, a.y - ny * ra);
+    ctx.closePath();
+  }
+}
+
+function renderBrushStroke(ctx, stroke, pts, raw) {
+  const radii = brushRadii(raw, pts, stroke.lineWidth);
+  ctx.save();
+  ctx.fillStyle = stroke.color;
+  traceBrush(ctx, pts, radii);
+  if (stroke.neon) {
+    // 1) 바깥 빛 번짐
+    ctx.shadowColor = stroke.color;
+    for (const blur of NEON.glowBlurRatios) {
+      ctx.shadowBlur = stroke.lineWidth * blur;
+      ctx.fill();
+    }
+    // 2) 가운데 밝은 심지
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = NEON.coreAlpha;
+    ctx.fillStyle = NEON.coreColor;
+    traceBrush(ctx, pts, radii.map((r) => Math.max(0.5, r * NEON.coreWidthRatio)));
+  }
+  ctx.fill();
+  ctx.restore();
+}
+
 export function renderStroke(ctx, stroke, extraPoint = null) {
   const pts = displayPoints(stroke, extraPoint);
+  if (stroke.brush) {
+    renderBrushStroke(ctx, stroke, pts, extraPoint ? [...stroke.points, extraPoint] : stroke.points);
+    return;
+  }
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -96,6 +195,7 @@ export function createStrokeLayer(canvas) {
         lineWidth: style.lineWidth,
         neon: style.neon,
         smooth: style.smooth,
+        brush: style.brush,
         points: [point],
       };
       strokes.push(current);

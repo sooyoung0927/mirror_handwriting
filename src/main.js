@@ -30,7 +30,13 @@ const statusEl = document.getElementById('status');
 const strokes = createStrokeLayer(drawingCanvas);
 
 // 현재 선택된 그리기 스타일 (툴바에서 변경)
-const style = { color: DRAW.color, lineWidth: DRAW.lineWidth, neon: DRAW.neon, smooth: DRAW.smooth };
+const style = {
+  color: DRAW.color,
+  lineWidth: DRAW.lineWidth,
+  neon: DRAW.neon,
+  smooth: DRAW.smooth,
+  brush: DRAW.brush,
+};
 const tipFilter = new PointFilter(SMOOTHING);
 const lazyPen = new LazyPen(LAZY_PEN.radius);
 
@@ -250,10 +256,12 @@ function loop(landmarker) {
 // 손 인식 전에도 지금 고른 색/굵기/네온을 바로 볼 수 있는 미리보기
 const preview = document.getElementById('brushPreview');
 const previewCtx = preview.getContext('2d');
-const PREVIEW_POINTS = Array.from({ length: 24 }, (_, i) => ({
-  x: 24 + i * 5,
-  y: 32 + Math.sin(i / 3.5) * 12,
-}));
+// 붓펜 굵기 변화가 보이도록 가운데로 갈수록 빠르게 움직인 것처럼 시각을 매긴다
+let previewT = 0;
+const PREVIEW_POINTS = Array.from({ length: 24 }, (_, i) => {
+  previewT += 0.004 + 0.02 * Math.abs(i - 12) / 12;
+  return { x: 24 + i * 5, y: 32 + Math.sin(i / 3.5) * 12, t: previewT };
+});
 
 function updatePreview() {
   previewCtx.clearRect(0, 0, preview.width, preview.height);
@@ -300,6 +308,13 @@ function setupToolbar() {
   smooth.checked = style.smooth;
   smooth.addEventListener('change', () => {
     style.smooth = smooth.checked;
+    updatePreview();
+  });
+  // 붓펜: 다음 획부터 적용
+  const brush = document.getElementById('brush');
+  brush.checked = style.brush;
+  brush.addEventListener('change', () => {
+    style.brush = brush.checked;
     updatePreview();
   });
   updatePreview();
