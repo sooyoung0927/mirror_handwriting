@@ -124,7 +124,7 @@ function spline(v, spacing, out) {
 /** @param points 원본 점 배열 @returns 다듬어진 점 배열 */
 export function beautify(points) {
   if (points.length < 3) return points;
-  const { spacing, presmooth, tolerance, cornerAngle } = BEAUTIFY;
+  const { spacing, presmooth, tolerance, cornerAngle, cornerMinLength } = BEAUTIFY;
 
   const clean = gaussian(resample(points, spacing), presmooth / spacing);
   const v = simplify(clean, tolerance);
@@ -135,7 +135,12 @@ export function beautify(points) {
   let start = 0;
   for (let i = 1; i < v.length; i++) {
     const isEnd = i === v.length - 1;
-    if (isEnd || turnAngle(v[i - 1], v[i], v[i + 1]) > cornerAngle) {
+    const isCorner =
+      !isEnd &&
+      turnAngle(v[i - 1], v[i], v[i + 1]) > cornerAngle &&
+      dist(v[i - 1], v[i]) >= cornerMinLength &&
+      dist(v[i], v[i + 1]) >= cornerMinLength;
+    if (isEnd || isCorner) {
       spline(v.slice(start, i + 1), spacing, out);
       start = i;
     }
