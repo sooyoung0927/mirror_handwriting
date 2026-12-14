@@ -1,56 +1,30 @@
+html,
 body {
   margin: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  background: radial-gradient(ellipse at top, #1d2d55 0%, #0c1326 55%, #070a14 100%) fixed;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
   color: #eee;
   font-family: system-ui, sans-serif;
-  /* 양옆 트리 영역 너비 */
-  --deco: clamp(60px, 9vw, 170px);
 }
 
-/* 배경에 내리는 눈 (모든 것 뒤) */
-#bgSnow {
+/* 카메라가 화면 전체를 채운다 */
+#stage {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
 }
 
-#scene {
-  display: flex;
-  align-items: stretch;
-  gap: 16px;
-}
-
-#stage {
-  position: relative;
-  /* 가로로 넓게, 단 양옆 꾸밈과 툴바가 보이도록 화면을 넘지 않게 */
-  width: min(1280px, 95vw - 2 * var(--deco) - 32px, (100vh - 180px) * 16 / 9);
-  aspect-ratio: 16 / 9;
-  background: #000;
-  /* 지팡이 사탕 무늬 액자 */
-  border: 8px solid;
-  border-image: repeating-linear-gradient(45deg, #d32f2f 0 12px, #fafafa 12px 24px) 8;
-  box-shadow: 0 0 40px rgba(255, 213, 79, 0.15);
-}
-
+/* 세 캔버스 모두 같은 방식(cover)으로 채워서, 화면 비율과 영상 비율이 달라도
+   잘리는 부분이 똑같아 손 위치와 선 위치가 어긋나지 않는다 */
 #video,
 #camera,
-#vignette,
-#snow,
 #drawing,
 #overlay {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
 }
 
 /* 원본 영상은 숨기고, 인식한 프레임을 그린 #camera 캔버스를 보여준다 */
@@ -65,126 +39,37 @@ body {
   filter: brightness(0.7);
 }
 
-/* 가장자리를 어둡게 */
-#vignette,
-#snow {
-  pointer-events: none;
-}
-
-#vignette {
-  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 20, 0.55) 100%);
-}
-
-/* ---- 꼬마전구 ---- */
-#lights {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -12px;
-  height: 40px;
-  pointer-events: none;
-}
-
-#lights .wire {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.bulb {
-  position: absolute;
-  width: 9px;
-  height: 14px;
-  margin-left: -4.5px;
-  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
-  background: var(--c);
-  box-shadow: 0 0 10px 3px var(--c);
-  animation: twinkle 1.8s ease-in-out infinite alternate;
-}
-
-.bulb::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: -3px;
-  width: 5px;
-  height: 4px;
-  background: #2e4d31;
-  border-radius: 1px;
-}
-
-@keyframes twinkle {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.35;
-    box-shadow: 0 0 3px 1px var(--c);
-  }
-}
-
-/* ---- 양옆 트리 ---- */
-.deco {
-  width: var(--deco);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.deco.right {
-  transform: scaleX(-1);
-}
-
-.deco svg {
-  width: 100%;
-  overflow: visible;
-}
-
-.tree .ball {
-  fill: var(--c);
-  filter: drop-shadow(0 0 3px var(--c));
-  animation: twinkle-ball 1.6s ease-in-out infinite alternate;
-}
-
-@keyframes twinkle-ball {
-  to {
-    opacity: 0.45;
-  }
-}
-
-.tree .star {
-  fill: #ffd54f;
-  filter: drop-shadow(0 0 6px #ffd54f);
-  animation: twinkle-ball 2.4s ease-in-out infinite alternate;
-}
-
-.ornaments .swing {
-  animation: swing 3s ease-in-out infinite alternate;
-}
-
-@keyframes swing {
-  from {
-    transform: rotate(-6deg);
-  }
-  to {
-    transform: rotate(6deg);
-  }
-}
-
-#status {
-  margin: 0;
-  font-size: 14px;
-  opacity: 0.8;
-}
-
+/* ---- 화면 위에 떠 있는 툴바와 상태 표시 ---- */
 #toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  width: min(1280px, 95vw);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(15, 15, 15, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#status {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  opacity: 0.8;
 }
 
 #palette {
@@ -193,10 +78,10 @@ body {
 }
 
 .swatch {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  border: 2px solid #555;
+  border: 2px solid #444;
   padding: 0;
   cursor: pointer;
 }
@@ -205,13 +90,13 @@ body {
   border-color: #fff;
   outline: 2px solid #fff;
   outline-offset: 2px;
-  transform: scale(1.15);
+  transform: scale(1.12);
 }
 
 #brushPreview {
-  width: 160px;
-  height: 64px;
-  border: 1px solid #444;
+  width: 120px;
+  height: 48px;
+  border: 1px solid #333;
   border-radius: 8px;
   background: #0b0b14;
 }
@@ -227,18 +112,19 @@ body {
   min-width: 2.5em;
 }
 
-#toolbar button:not(.swatch) {
+#toolbar button:not(.swatch),
+#toolbar select {
   padding: 6px 12px;
-  border: 1px solid #555;
+  border: 1px solid #3a3a3a;
   border-radius: 6px;
-  background: #222;
+  background: #1b1b1b;
   color: #eee;
   font-size: 14px;
   cursor: pointer;
 }
 
 #toolbar button:not(.swatch):hover {
-  background: #333;
+  background: #2a2a2a;
 }
 
 .toggle {
@@ -247,13 +133,4 @@ body {
   gap: 4px;
   font-size: 14px;
   cursor: pointer;
-}
-
-#toolbar select {
-  padding: 4px 6px;
-  border: 1px solid #555;
-  border-radius: 6px;
-  background: #222;
-  color: #eee;
-  font-size: 14px;
 }

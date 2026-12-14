@@ -7,19 +7,11 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <canvas id="bgSnow" aria-hidden="true"></canvas>
-    <div id="scene">
-      <aside class="deco left" aria-hidden="true"></aside>
-      <div id="stage">
-        <video id="video" autoplay playsinline muted></video>
-        <canvas id="camera"></canvas>
-        <div id="vignette"></div>
-        <canvas id="snow"></canvas>
-        <canvas id="drawing"></canvas>
-        <canvas id="overlay"></canvas>
-        <div id="lights" aria-hidden="true"></div>
-      </div>
-      <aside class="deco right" aria-hidden="true"></aside>
+    <div id="stage">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="camera"></canvas>
+      <canvas id="drawing"></canvas>
+      <canvas id="overlay"></canvas>
     </div>
     <div id="toolbar">
       <canvas id="brushPreview" width="160" height="64" title="현재 펜 미리보기"></canvas>
@@ -34,7 +26,6 @@
         〰 글씨 보정 <select id="smooth"></select>
       </label>
       <label class="toggle" title="빠르게 쓴 곳은 가늘게, 획 끝은 뾰족하게"><input id="brush" type="checkbox" /> 🖌 붓펜</label>
-      <label class="toggle"><input id="snowToggle" type="checkbox" /> ❄ 눈</label>
       <button id="undo" title="Ctrl+Z">↶ 취소</button>
       <button id="clear">🗑 전체 지우기</button>
       <button id="save">💾 PNG 저장</button>

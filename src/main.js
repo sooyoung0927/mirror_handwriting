@@ -15,7 +15,6 @@ import {
 import { classifyPose } from './gesture.js';
 import { createStrokeLayer, renderStroke } from './strokes.js';
 import { PointFilter, LazyPen } from './smoothing.js';
-import { setupDecor } from './decor.js';
 
 const INDEX_TIP = 8;
 
@@ -100,8 +99,6 @@ async function startCamera() {
     c.width = video.videoWidth;
     c.height = video.videoHeight;
   }
-  // 화면 비율을 실제 영상 비율에 맞춰 점 위치가 어긋나지 않게 한다
-  document.getElementById('stage').style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
 }
 
 async function createLandmarker(delegate) {
@@ -375,7 +372,6 @@ function savePng() {
 
 async function main() {
   setupToolbar();
-  setupDecor();
   try {
     setStatus('카메라 권한을 요청하는 중…');
     await startCamera();

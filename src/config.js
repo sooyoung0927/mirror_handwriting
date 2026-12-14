@@ -155,13 +155,3 @@ export const BEAUTIFY = {
   cornerMinLength: 6,
 };
 
-// 크리스마스 꾸미기 (인식과는 무관, 화면 꾸밈만)
-export const DECOR = {
-  // 눈송이 개수 (stage: 카메라 화면 위, page: 배경)
-  snow: { stage: 60, page: 110, minSize: 1, maxSize: 3.5, speed: 45 },
-  snowOnStage: true, // 카메라 화면 위 눈 기본값 (툴바에서 켜고 끔)
-  // 카메라 화면 위에 걸린 꼬마전구
-  bulbColors: ['#ff3b3b', '#ffd54f', '#4cff7a', '#40c4ff', '#ff80ab'],
-  bulbCount: 26,
-  bulbDroops: 6, // 전선이 몇 번 늘어지는지
-};
