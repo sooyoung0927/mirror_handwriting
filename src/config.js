@@ -39,7 +39,7 @@ export const GESTURE = {
   // 펜을 대고 드는 방식
   // 'point': 검지만 펴면 쓰기, 중지도 같이 펴면(V자) 펜 듦
   // 'thumb': 검지를 편 채 엄지를 중지에 붙이면 쓰기, 떼면 펜 듦
-  penMode: 'point',
+  penMode: 'thumb',
   straightMax: 50, // 이보다 덜 굽으면 '편 손가락'
   foldedMin: 60, // 이보다 더 굽으면 '접은 손가락'
   // 검지 끝이 손목에서 둘째 마디보다 이 배수 이상 멀어야 '편 검지' (말려 들어간 검지 걸러내기)
