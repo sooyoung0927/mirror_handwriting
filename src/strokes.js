@@ -7,6 +7,16 @@ import { beautify } from './beautify.js';
 // - 그리는 중인 획은 매 프레임 위쪽 캔버스에 통째로 다시 그린다.
 //   (네온 빛 번짐을 조각조각 그리면 이음새마다 얼룩이 생기기 때문)
 
+// '#rrggbb' → [r, g, b]
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+// 네온 빛 번짐 색 (선 색을 옅게)
+const glowColor = (hex) => `rgba(${rgb(hex).join(',')},${NEON.glowAlpha})`;
+// 네온 심지 색 (선 색에 흰색을 조금 섞어 밝게)
+const coreColor = (hex) =>
+  `rgb(${rgb(hex)
+    .map((c) => Math.round(c + (255 - c) * NEON.coreWhiteMix))
+    .join(',')})`;
+
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 // 점들을 중점 기준 2차 곡선으로 잇는 경로
@@ -136,7 +146,7 @@ function renderBrushStroke(ctx, stroke, pts, raw, live) {
   traceBrush(ctx, pts, radii);
   if (stroke.neon) {
     // 1) 바깥 빛 번짐
-    ctx.shadowColor = stroke.color;
+    ctx.shadowColor = glowColor(stroke.color);
     for (const blur of NEON.glowBlurRatios) {
       ctx.shadowBlur = stroke.lineWidth * blur;
       ctx.fill();
@@ -144,7 +154,7 @@ function renderBrushStroke(ctx, stroke, pts, raw, live) {
     // 2) 가운데 밝은 심지
     ctx.shadowBlur = 0;
     ctx.globalAlpha = NEON.coreAlpha;
-    ctx.fillStyle = NEON.coreColor;
+    ctx.fillStyle = coreColor(stroke.color);
     traceBrush(ctx, pts, radii.map((r) => Math.max(0.5, r * NEON.coreWidthRatio)));
   }
   ctx.fill();
@@ -165,7 +175,7 @@ export function renderStroke(ctx, stroke, extra = null, live = false) {
   if (stroke.neon) {
     // 1) 바깥 빛 번짐
     ctx.strokeStyle = stroke.color;
-    ctx.shadowColor = stroke.color;
+    ctx.shadowColor = glowColor(stroke.color);
     ctx.lineWidth = stroke.lineWidth;
     tracePath(ctx, pts);
     for (const blur of NEON.glowBlurRatios) {
@@ -175,7 +185,7 @@ export function renderStroke(ctx, stroke, extra = null, live = false) {
     // 2) 가운데 밝은 심지
     ctx.shadowBlur = 0;
     ctx.globalAlpha = NEON.coreAlpha;
-    ctx.strokeStyle = NEON.coreColor;
+    ctx.strokeStyle = coreColor(stroke.color);
     ctx.lineWidth = Math.max(1, stroke.lineWidth * NEON.coreWidthRatio);
     ctx.stroke();
   } else {

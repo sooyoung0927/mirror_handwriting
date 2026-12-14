@@ -74,7 +74,6 @@ export const DRAW = {
   palette: ['#ff3d71', '#ffb300', '#ffeb3b', '#00e676', '#00b0ff', '#7c4dff', '#ffffff', '#000000'],
   minLineWidth: 2,
   maxLineWidth: 30,
-  neon: true, // 네온 효과 기본값 (툴바에서 켜고 끔)
   smoothLevel: 3, // 글씨 보정 강도 기본값 (SMOOTH_LEVELS의 번호, 툴바에서 변경)
   brush: true, // 붓펜 기본값 (툴바에서 켜고 끔)
   // PNG 저장 시 배경색 (null이면 투명 배경). 네온이 잘 보이도록 어두운 색
@@ -92,15 +91,14 @@ export const BRUSH = {
   taperMin: 0.2, // 획 맨 끝 굵기 비율
 };
 
-// 네온 효과 모양
+// 네온 효과 모양 (항상 켜짐). 은은하게: 빛 번짐은 한 번만 옅게, 가운데 심지는 흰색 대신 선 색을 밝힌 색
 export const NEON = {
-  // 빛 번짐 크기(굵기의 배수). 여러 번 겹쳐 그려 진하게 한다
-  glowBlurRatios: [3, 1.5],
-  // 가운데 밝은 심지
-  coreColor: '#ffffff',
-  coreWidthRatio: 0.35,
-  coreAlpha: 0.85,
-};
+  glowBlurRatios: [2.2], // 빛 번짐 크기(굵기의 배수). 여러 개 넣으면 겹쳐 그려 더 진해짐
+  glowAlpha: 0.55, // 빛 번짐 진하기 (0~1). 더 은은하게 하려면 낮출 것
+  coreWhiteMix: 0.45, // 심지 색: 선 색에 흰색을 섞는 비율 (0이면 선 색 그대로, 1이면 흰색 → 쨍해짐)
+  coreWidthRatio: 0.35, // 심지 굵기 (선 굵기의 배수)
+  coreAlpha: 0.75,
+}
 
 // 떨림 보정 (3단계) - One Euro Filter
 // minCutoff: 낮을수록 천천히 움직일 때 더 부드러움(대신 약간 늦게 따라옴)

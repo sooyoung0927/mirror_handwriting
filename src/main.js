@@ -46,7 +46,7 @@ const strokes = createStrokeLayer(drawingCanvas);
 const style = {
   color: DRAW.color,
   lineWidth: DRAW.lineWidth,
-  neon: DRAW.neon,
+  neon: true, // 네온은 항상 켬
   smooth: null, // 다 그린 선 다듬기 강도 (applySmoothLevel에서 정함)
   brush: DRAW.brush,
 };
@@ -214,9 +214,13 @@ function handleFrame(result, timeSec) {
     } else {
       const d = dist(strokes.lastPendingPoint, pen);
       const maxJump = Math.hypot(canvas.width, canvas.height) * STROKE.maxJumpRatio;
+      // 엄지 집게 방식에서 엄지가 벌어지기 시작함: 쓰는 중이라 기준이 느슨해서 아직 '쓰기'로 나오지만,
+      // 펜을 들려는 중일 수 있다. 이때 손끝이 튀며 생기는 꼬리가 획에 들어가지 않게 점을 보류만 해 둔다
+      // (엄지를 다시 붙이면 이어 붙고, 그대로 떼면 버려짐)
+      const releasing = GESTURE.penMode === 'thumb' && thumbGap > GESTURE.thumbPressMax;
       if (LIFT_POSES.has(pose)) {
         // 펜 듦: 이동 경로는 보류하지도 않는다
-      } else if (pose !== 'draw') {
+      } else if (pose !== 'draw' || releasing) {
         // 잠깐 다른 자세로 인식됨: 점을 보류해 두고, 곧 다시 그리기 자세가 되면 이어 붙인다
         // (그대로 멈추면 버려지므로 손을 펴거나 쥘 때 꼬리가 남지 않는다)
         if (d <= maxJump && d >= STROKE.minPointDistance) strokes.addPending(pen);
@@ -331,13 +335,6 @@ function setupToolbar() {
     style.lineWidth = Number(width.value);
     updatePreview();
     widthValue.textContent = `${style.lineWidth}px`;
-  });
-
-  const neon = document.getElementById('neon');
-  neon.checked = style.neon;
-  neon.addEventListener('change', () => {
-    style.neon = neon.checked;
-    updatePreview();
   });
 
   // 글씨 보정 강도: 다음 획부터 적용 (이미 그린 획은 그대로)
