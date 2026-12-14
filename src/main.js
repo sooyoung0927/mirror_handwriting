@@ -70,6 +70,8 @@ let lastDrawTime = -Infinity;
 let liftStreak = 0;
 // 펜 듦 자세가 처음 나온 시각(초)
 let liftStartTime = 0;
+// 쓰는 중 엄지가 벌어지기 시작한 시각(초). 벌어져 있지 않으면 null
+let releaseStartTime = null;
 // 엄지~중지 거리 (상태 표시줄에 보여줘서 config의 thumbPressMax 맞추기 쉽게)
 let lastThumbGap = null;
 // 검지 끝/중지 끝 거리 비율 (config의 indexTipRatio 맞추기용)
@@ -213,11 +215,17 @@ function handleFrame(result, timeSec) {
       strokes.end();
     } else {
       const d = dist(strokes.lastPendingPoint, pen);
-      const maxJump = Math.hypot(canvas.width, canvas.height) * STROKE.maxJumpRatio;
+      // 허용 거리: 한 프레임 기준과, 손을 놓쳤던 시간만큼 움직일 수 있는 거리 중 큰 것
+      const diag = Math.hypot(canvas.width, canvas.height);
+      const sinceLast = timeSec - (strokes.lastPendingPoint.t ?? timeSec);
+      const maxJump = diag * Math.max(STROKE.maxJumpRatio, STROKE.maxSpeedRatio * sinceLast);
       // 엄지 집게 방식에서 엄지가 벌어지기 시작함: 쓰는 중이라 기준이 느슨해서 아직 '쓰기'로 나오지만,
       // 펜을 들려는 중일 수 있다. 이때 손끝이 튀며 생기는 꼬리가 획에 들어가지 않게 점을 보류만 해 둔다
       // (엄지를 다시 붙이면 이어 붙고, 그대로 떼면 버려짐)
-      const releasing = GESTURE.penMode === 'thumb' && thumbGap > GESTURE.thumbPressMax;
+      const thumbOpening = GESTURE.penMode === 'thumb' && thumbGap > GESTURE.thumbPressMax;
+      if (!thumbOpening) releaseStartTime = null;
+      else if (releaseStartTime === null) releaseStartTime = timeSec;
+      const releasing = thumbOpening && timeSec - releaseStartTime < STROKE.releaseHoldMs / 1000;
       if (LIFT_POSES.has(pose)) {
         // 펜 듦: 이동 경로는 보류하지도 않는다
       } else if (pose !== 'draw' || releasing) {
