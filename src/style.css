@@ -58,6 +58,15 @@ body {
   background: rgba(15, 15, 15, 0.6);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+
+#toolbar.hidden {
+  opacity: 0;
+  transform: translate(-50%, 24px);
+  pointer-events: none;
 }
 
 #status {

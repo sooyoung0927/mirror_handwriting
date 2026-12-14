@@ -11,6 +11,7 @@ import {
   STROKE,
   GESTURE,
   LAZY_PEN,
+  UI,
 } from './config.js';
 import { classifyPose } from './gesture.js';
 import { createStrokeLayer, renderStroke } from './strokes.js';
@@ -287,6 +288,23 @@ function updatePreview() {
   renderStroke(previewCtx, { ...style, points: PREVIEW_POINTS });
 }
 
+// 툴바는 안 쓸 땐 숨긴다: 마우스를 움직이면 나타나고, 한동안 안 움직이면 사라짐 (툴바 위에 마우스가 있으면 유지)
+function setupToolbarAutoHide() {
+  const toolbar = document.getElementById('toolbar');
+  let timer;
+  const show = () => {
+    toolbar.classList.remove('hidden');
+    clearTimeout(timer);
+    timer = setTimeout(hideIfIdle, UI.toolbarHideMs);
+  };
+  const hideIfIdle = () => {
+    if (toolbar.matches(':hover')) show();
+    else toolbar.classList.add('hidden');
+  };
+  for (const ev of ['mousemove', 'mousedown', 'touchstart', 'keydown']) window.addEventListener(ev, show);
+  show();
+}
+
 function setupToolbar() {
   const palette = document.getElementById('palette');
   for (const color of DRAW.palette) {
@@ -338,6 +356,8 @@ function setupToolbar() {
     updatePreview();
   });
   updatePreview();
+
+  setupToolbarAutoHide();
 
   document.getElementById('undo').addEventListener('click', () => strokes.undo());
   document.getElementById('clear').addEventListener('click', () => strokes.clear());

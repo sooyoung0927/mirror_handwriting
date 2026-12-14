@@ -158,3 +158,8 @@ export const BEAUTIFY = {
   cornerMinLength: 6,
 };
 
+// 화면 UI
+export const UI = {
+  // 마우스를 이 시간(ms) 동안 움직이지 않으면 아래 툴바를 숨김 (마우스를 움직이면 다시 나타남)
+  toolbarHideMs: 2500,
+};
