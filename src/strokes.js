@@ -101,41 +101,64 @@ function brushRadii(raw, pts, lineWidth, live) {
   });
 }
 
-// 진행 방향이 이 각도(라디안)보다 크게 꺾이는 점에만 원을 넣어 이음새 틈을 메운다 (원이 많으면 느려짐)
-const JOINT_TURN = (12 * Math.PI) / 180;
+// 진행 방향이 이 각도보다 크게 꺾이는 곳에서 띠를 나누고 원으로 이음새를 메운다.
+// 너무 크면 급하게 휘는 곳의 안쪽이 접혀 얼룩이 생기고, 너무 작으면 조각이 많아져 느려짐
+const SPLIT_TURN = (20 * Math.PI) / 180;
 
-function turnsAt(pts, i) {
-  if (i === 0 || i === pts.length - 1) return true; // 양 끝은 둥글게
+function turnAt(pts, i) {
   const a1 = Math.atan2(pts[i].y - pts[i - 1].y, pts[i].x - pts[i - 1].x);
   const a2 = Math.atan2(pts[i + 1].y - pts[i].y, pts[i + 1].x - pts[i].x);
   let d = Math.abs(a2 - a1);
   if (d > Math.PI) d = 2 * Math.PI - d;
-  return d > JOINT_TURN;
+  return d;
 }
 
-// 굵기가 변하는 선의 모양을 경로로 만든다: 이웃한 점 사이는 사다리꼴, 꺾이는 점과 양 끝엔 원.
-// 모든 조각을 같은 방향(반시계)으로 그려서 겹쳐도 구멍이 나지 않고, 한 번에 채워 네온 얼룩이 없다
-function traceBrush(ctx, pts, radii) {
-  ctx.beginPath();
-  for (let i = 0; i < pts.length; i++) {
-    const { x, y } = pts[i];
-    const r = Math.max(0.3, radii[i]);
-    if (turnsAt(pts, i)) {
-      ctx.moveTo(x + r, y);
-      ctx.arc(x, y, r, 0, Math.PI * 2, true);
+// s~e번 점을 잇는 굵기가 변하는 띠 하나 (왼쪽 가장자리는 앞으로, 오른쪽은 뒤로 돌아오는 닫힌 도형)
+function traceRibbon(ctx, pts, radius, s, e) {
+  const left = [];
+  const right = [];
+  let nx = 0;
+  let ny = 1;
+  for (let i = s; i <= e; i++) {
+    const a = pts[Math.max(s, i - 1)];
+    const b = pts[Math.min(e, i + 1)];
+    const len = dist(a, b);
+    if (len > 1e-6) {
+      nx = -(b.y - a.y) / len;
+      ny = (b.x - a.x) / len;
     }
-    if (i === 0) continue;
-    const a = pts[i - 1];
-    const len = dist(a, pts[i]);
-    if (len < 1e-6) continue;
-    const nx = -(y - a.y) / len;
-    const ny = (x - a.x) / len;
-    const ra = Math.max(0.3, radii[i - 1]);
-    ctx.moveTo(a.x + nx * ra, a.y + ny * ra);
-    ctx.lineTo(x + nx * r, y + ny * r);
-    ctx.lineTo(x - nx * r, y - ny * r);
-    ctx.lineTo(a.x - nx * ra, a.y - ny * ra);
-    ctx.closePath();
+    const { x, y } = pts[i];
+    const r = radius(i);
+    left.push(x + nx * r, y + ny * r);
+    right.push(x - nx * r, y - ny * r);
+  }
+  ctx.moveTo(left[0], left[1]);
+  for (let k = 2; k < left.length; k += 2) ctx.lineTo(left[k], left[k + 1]);
+  for (let k = right.length - 2; k >= 0; k -= 2) ctx.lineTo(right[k], right[k + 1]);
+  ctx.closePath();
+}
+
+// 굵기가 변하는 선의 모양을 경로로 만든다: 부드럽게 이어지는 구간은 띠 하나로, 크게 꺾이는 곳과 양 끝엔 원.
+// 조각마다 따로 그리던 예전 방식보다 경로가 훨씬 단순해서 네온 빛 번짐을 그리는 게 빠르다.
+// 모든 띠와 원을 같은 방향(반시계)으로 그려서 겹쳐도 구멍이 나지 않고, 한 번에 채워 네온 얼룩이 없다
+function traceBrush(ctx, pts, radii) {
+  const radius = (i) => Math.max(0.3, radii[i]);
+  const circle = (i) => {
+    const { x, y } = pts[i];
+    const r = radius(i);
+    ctx.moveTo(x + r, y);
+    ctx.arc(x, y, r, 0, Math.PI * 2, true);
+  };
+  ctx.beginPath();
+  circle(0);
+  let start = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const isEnd = i === pts.length - 1;
+    if (isEnd || turnAt(pts, i) > SPLIT_TURN) {
+      traceRibbon(ctx, pts, radius, start, i);
+      circle(i);
+      start = i;
+    }
   }
 }
 

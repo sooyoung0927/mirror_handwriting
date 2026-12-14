@@ -73,7 +73,7 @@ export const DRAW = {
   lineWidth: 6,
   minLineWidth: 2,
   maxLineWidth: 30,
-  smoothLevel: 3, // 글씨 보정 강도 기본값 (SMOOTH_LEVELS의 번호, 툴바에서 변경)
+  smoothLevel: 3, // 글씨 보정 강도 (SMOOTH_LEVELS의 번호, 고정. 3 = '강')
   // PNG 저장 시 배경색 (null이면 투명 배경). 네온이 잘 보이도록 어두운 색
   saveBackground: '#0b0b14',
 };
@@ -105,7 +105,7 @@ export const NEON = {
 // minCutoff(떨림 거르는 강도)는 아래 SMOOTH_LEVELS에서 단계마다 정한다
 export const SMOOTHING = {
   // 좌표가 픽셀 단위라 0.05면 조금만 빨라도 보정이 거의 꺼져서 빠르게 그은 선이 구불구불해졌다
-  beta: 0.01,
+  beta: 0.02, // 0.01은 선이 손끝을 늦게 따라와 싱크가 안 맞았음
   dCutoff: 3.0,
 };
 
@@ -123,7 +123,7 @@ export const SMOOTH_LEVELS = [
   { label: '끔', minCutoff: 2.0, lazyRadius: 4, beautify: null },
   { label: '약', minCutoff: 2.0, lazyRadius: 6, beautify: { presmooth: 2, tolerance: 1 } },
   { label: '보통', minCutoff: 1.5, lazyRadius: 10, beautify: { presmooth: 3, tolerance: 1.5 } },
-  { label: '강', minCutoff: 1.0, lazyRadius: 16, beautify: { presmooth: 5, tolerance: 2.5 } },
+  { label: '강', minCutoff: 1.0, lazyRadius: 12, beautify: { presmooth: 5, tolerance: 2.5 } },
   { label: '아주 강', minCutoff: 0.7, lazyRadius: 24, beautify: { presmooth: 8, tolerance: 4 } },
 ];
 

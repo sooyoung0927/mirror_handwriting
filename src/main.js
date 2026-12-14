@@ -330,14 +330,6 @@ function setupToolbar() {
     widthValue.textContent = `${style.lineWidth}px`;
   });
 
-  // 글씨 보정 강도: 다음 획부터 적용 (이미 그린 획은 그대로)
-  const smooth = document.getElementById('smooth');
-  SMOOTH_LEVELS.forEach((level, i) => smooth.add(new Option(level.label, i)));
-  smooth.value = DRAW.smoothLevel;
-  smooth.addEventListener('change', () => {
-    applySmoothLevel(Number(smooth.value));
-    updatePreview();
-  });
   updatePreview();
 
   setupToolbarAutoHide();
