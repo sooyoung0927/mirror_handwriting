@@ -65,12 +65,20 @@ export function classifyPose(lm, wasDrawing = false) {
   const tipRatio = dist3(lm[WRIST], lm[8]) / (dist3(lm[WRIST], lm[12]) || 1e-6);
   // 검지가 크게 굽었으면 주먹을 쥐는 중: 다른 기준이 '폄'이라 해도 쓰지 않는다
   const indexBentHard = bends.index > (wasDrawing ? keepDrawing.indexMaxBend : GESTURE.indexMaxBend);
+  // 카메라를 정면으로 가리키면 화면에서 검지가 짧게 보여서 각도·길이 기준이 '접힘'으로 틀리게 나온다.
+  // 그래서 깊이를 따로 본다: 검지 끝이 검지 뿌리보다 카메라 쪽으로 손 크기의 몇 배만큼 튀어나왔는지
+  // (z는 작을수록 카메라에 가까움. 주먹은 손끝이 말려 들어가 뿌리와 비슷하거나 더 뒤에 있다)
+  const palm = dist3(lm[WRIST], lm[MIDDLE_MCP]) || 1e-6;
+  const toward = ((lm[5].z ?? 0) - (lm[8].z ?? 0)) / palm;
+  const indexToward = toward > (wasDrawing ? keepDrawing.indexTowardMin : GESTURE.indexTowardMin);
   const indexOut =
-    !indexBentHard &&
-    ((bends.index < indexMax && indexReaches) ||
-      tipRatio > (wasDrawing ? keepDrawing.indexTipRatio : GESTURE.indexTipRatio));
-  // 주먹: 검지가 크게 굽었거나, 꽤 굽었고 손끝도 중지 끝과 비슷한 거리
-  const indexFolded = indexBentHard || (bends.index > foldedMin && tipRatio < GESTURE.fistTipRatio);
+    indexToward ||
+    (!indexBentHard &&
+      ((bends.index < indexMax && indexReaches) ||
+        tipRatio > (wasDrawing ? keepDrawing.indexTipRatio : GESTURE.indexTipRatio)));
+  // 주먹: 검지가 크게 굽었거나, 꽤 굽었고 손끝도 중지 끝과 비슷한 거리 (단, 카메라 쪽으로 가리키는 중이면 아님)
+  const indexFolded =
+    !indexToward && (indexBentHard || (bends.index > foldedMin && tipRatio < GESTURE.fistTipRatio));
 
   const gap = thumbGap(lm);
   const thumbPressed = gap < (wasDrawing ? keepDrawing.thumbPressMax : thumbPressMax);
@@ -96,5 +104,5 @@ export function classifyPose(lm, wasDrawing = false) {
   if (pose === 'other' && isStraight('index') && others.every(isStraight)) pose = 'open';
   else if (pose === 'other' && indexFolded && others.every((n) => bends[n] > foldedMin)) pose = 'fist';
 
-  return { pose, bends, thumbGap: gap, tipRatio };
+  return { pose, bends, thumbGap: gap, tipRatio, toward };
 }

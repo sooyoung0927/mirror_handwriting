@@ -76,6 +76,8 @@ let releaseStartTime = null;
 let lastThumbGap = null;
 // 검지 끝/중지 끝 거리 비율 (config의 indexTipRatio 맞추기용)
 let lastTipRatio = null;
+// 검지 끝이 카메라 쪽으로 튀어나온 정도 (config의 indexTowardMin 맞추기용)
+let lastToward = null;
 // 획을 바로 끝내는 분명한 신호: 엄지 뗌, 손바닥, 주먹
 const LIFT_POSES = new Set(['aim', 'open', 'fist']);
 
@@ -186,7 +188,8 @@ function handleFrame(result, timeSec) {
 
   // 자세 판별은 3D 좌표(worldLandmarks)로 해서 손 각도에 덜 민감하게
   const world = result.worldLandmarks?.[0] ?? landmarks;
-  const { pose, thumbGap, tipRatio } = classifyPose(world, strokes.isDrawing);
+  const { pose, thumbGap, tipRatio, toward } = classifyPose(world, strokes.isDrawing);
+  lastToward = toward;
   lastThumbGap = thumbGap;
   lastTipRatio = tipRatio;
   // 점마다 시각을 남겨 두면 펜을 들 때 생긴 꼬리를 시간으로 잘라낼 수 있다
@@ -274,7 +277,7 @@ function loop(landmarker) {
       }
       const poseText = pose ? POSE_LABEL[pose] : '손 없음';
       const gapText = pose
-        ? ` · 엄지 거리 ${lastThumbGap.toFixed(2)} · 검지 비율 ${lastTipRatio.toFixed(2)}`
+        ? ` · 엄지 거리 ${lastThumbGap.toFixed(2)} · 검지 비율 ${lastTipRatio.toFixed(2)} · 검지 앞 ${lastToward.toFixed(2)}`
         : '';
       setStatus(`${poseText} · ${fps} fps · 획 ${strokes.strokes.length}개${gapText}`);
     }
